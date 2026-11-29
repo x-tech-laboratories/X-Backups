@@ -10,12 +10,19 @@ version.
 
 ## Unreleased
 
+### 2026-11-29
+
+- ci: raise the function coverage floor to 43%
+- test: type-check the portal page's tests with the web project
+- test: cover where the portal pages send their requests
+
 ### 2026-11-26
 
 - fix(deps): bump x-libs to 0.90.0 for the sign-in guard fix
 
 ### 2026-11-19
 
+- feat: desktop and Android apps as portals onto an X-Backups server, chosen under Settings → Connections
 - ci: measure test coverage against a floor that only rises
 - test: set the starting coverage floor
 
