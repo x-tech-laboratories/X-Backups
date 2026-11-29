@@ -7,7 +7,7 @@ vi.mock("@capacitor/core", () => ({ Capacitor: { isNativePlatform: () => native 
 async function load(window_fields: Record<string, unknown> = {}) {
   vi.resetModules();
   vi.stubGlobal("window", { setTimeout, clearTimeout, ...window_fields });
-  return await import("../src/web/daemon.ts");
+  return await import("../../src/web/daemon.ts");
 }
 
 afterEach(() => {
@@ -35,7 +35,9 @@ describe("in a browser", () => {
       close = vi.fn();
       onmessage?: (message: { data: string }) => void;
       onopen?: () => void;
-      constructor(readonly url: string) {
+      readonly url: string;
+      constructor(url: string) {
+        this.url = url;
         sources.push(this);
       }
     });

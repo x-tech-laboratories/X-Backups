@@ -12,6 +12,7 @@ version.
 
 ### 2026-11-29
 
+- test: type-check the portal page's tests with the web project
 - test: cover where the portal pages send their requests
 
 ### 2026-11-26
