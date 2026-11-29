@@ -10,6 +10,10 @@ version.
 
 ## Unreleased
 
+### 2026-11-26
+
+- fix(deps): bump x-libs to 0.90.0 for the sign-in guard fix
+
 ### 2026-11-19
 
 - feat: desktop and Android apps as portals onto an X-Backups server, chosen under Settings → Connections
