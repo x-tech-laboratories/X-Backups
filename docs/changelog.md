@@ -10,6 +10,10 @@ version.
 
 ## Unreleased
 
+### 2026-11-29
+
+- test: cover where the portal pages send their requests
+
 ### 2026-11-26
 
 - fix(deps): bump x-libs to 0.90.0 for the sign-in guard fix
