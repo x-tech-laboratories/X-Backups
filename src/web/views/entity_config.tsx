@@ -2,14 +2,14 @@
 // and page modes with a job's sources and repositories picked from lists and its tasks edited with their schedules in
 // words, or read-only with its source named.
 
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { Chip } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Crumbs, Section } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { stamp } from "@x-tech-laboratories/x-libs/web/format";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { Chip } from "@x-tech-laboratories/x-app/web/react/badges";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Crumbs, Section } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { stamp } from "@x-tech-laboratories/x-app/web/format";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import { api, ApiError, query, send, type EntityConfig, type EntityEntry, type EntityKind, type HostRow, type SchedulePreview, type SourceRow } from "../api.ts";
 import { use_changes } from "../ui.tsx";

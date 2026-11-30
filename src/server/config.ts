@@ -6,8 +6,8 @@
 
 import { readFileSync } from "node:fs";
 
-import { AgentKeyError, parse_public_key } from "@x-tech-laboratories/x-libs/agent/keys";
-import { parse_duration } from "@x-tech-laboratories/x-libs/durations";
+import { AgentKeyError, parse_public_key } from "@x-tech-laboratories/x-app/agent/keys";
+import { parse_duration } from "@x-tech-laboratories/x-app/durations";
 import { BorgRepository, type BorgConfig, type TargetScope } from "./borg/repository.ts";
 import { as_list } from "./borg/shell.ts";
 import { repo_location } from "./map.ts";

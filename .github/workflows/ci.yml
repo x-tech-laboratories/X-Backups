@@ -11,21 +11,43 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run coverage
-      - run: git diff --exit-code vite.config.ts
-      - run: npm run lint
+      - uses: x-tech-laboratories/X-App/.github/actions/app-ci@main
 
-  # Builds the package TechNet deploys, so a dependency bump that breaks it fails here.
+  # Builds the package TechNet deploys and the desktop app, so a dependency bump that breaks either fails here.
   nix:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v31
-      - run: nix build .#default
+      - uses: x-tech-laboratories/X-App/.github/actions/app-nix@main
+        with:
+          targets: ./nix#default ./nix#agent
+
+  # Every push to main builds the Android package once the tests pass, signed with the key x-app-android-key made.
+  android:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-android@main
+        with:
+          release: push
+          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+  # Every push to main builds the desktop app's AppImage and Flatpak bundle once the tests pass.
+  linux:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-linux@main
+
+  # Each push to main is published as the latest release, v<version>.<run>, with the APK, the AppImage and the Flatpak,
+  # which Obtainium follows.
+  release:
+    needs: [android, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-release@main

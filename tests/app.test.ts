@@ -16,7 +16,7 @@ import { Poller } from "../src/server/poller.ts";
 import { ConfigSources } from "../src/server/sources.ts";
 import { Store } from "../src/server/store.ts";
 import { FakeAgent, SAMPLE } from "./agents/fake_agent.ts";
-import { key_fingerprint } from "@x-tech-laboratories/x-libs/agent/keys";
+import { key_fingerprint } from "@x-tech-laboratories/x-app/agent/keys";
 import { make_key } from "./agents/test_keys.ts";
 
 const password_hash = hash_password("correct horse");

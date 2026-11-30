@@ -1,8 +1,8 @@
 // The Connections section of Settings in the desktop and Android apps, which show a daemon on another host: which
 // daemons this device knows, the one in use, and adding one by its address. A browser shows none.
 
-import { ConnectionSettings } from "@x-tech-laboratories/x-libs/web/react/connections";
-import { Section } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { ConnectionSettings } from "@x-tech-laboratories/x-app/web/react/connections";
+import { Section } from "@x-tech-laboratories/x-app/web/react/layout";
 import { certificates, connections } from "../daemon.ts";
 
 export function ConnectionsSection() {

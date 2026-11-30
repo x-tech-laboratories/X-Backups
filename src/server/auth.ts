@@ -8,10 +8,10 @@
 
 import type { DatabaseSync } from "node:sqlite";
 
-import { register_accounts, type Need, type ProxySignIn } from "@x-tech-laboratories/x-libs/server/account_sign_in";
-import { AccountError, type AccountStore } from "@x-tech-laboratories/x-libs/server/account_store";
-import type { OidcClient } from "@x-tech-laboratories/x-libs/server/oidc";
-import { path_of } from "@x-tech-laboratories/x-libs/server/sign_in";
+import { register_accounts, type Need, type ProxySignIn } from "@x-tech-laboratories/x-app/server/account_sign_in";
+import { AccountError, type AccountStore } from "@x-tech-laboratories/x-app/server/account_store";
+import type { OidcClient } from "@x-tech-laboratories/x-app/server/oidc";
+import { path_of } from "@x-tech-laboratories/x-app/server/sign_in";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import { distinct_grants, type Grant } from "./access.ts";

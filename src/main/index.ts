@@ -8,14 +8,14 @@ import { app, BrowserWindow, ipcMain, nativeTheme, screen, session, shell } from
 import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 
-import { create_certificate_trust } from "@x-tech-laboratories/x-libs/certificates";
-import { connection_file_storage } from "@x-tech-laboratories/x-libs/connection_file_storage";
-import { create_connections } from "@x-tech-laboratories/x-libs/connections";
-import { bring_to_front, hold_single_instance } from "@x-tech-laboratories/x-libs/electron/app";
-import type { IpcMainEventLike } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { trusting_fetch } from "@x-tech-laboratories/x-libs/electron/certificates";
-import { create_main_fetch, create_main_stream_fetch, type FetchPolicy, type FetchRequest } from "@x-tech-laboratories/x-libs/electron/fetch";
-import { create_window, is_app_page } from "@x-tech-laboratories/x-libs/electron/window";
+import { create_certificate_trust } from "@x-tech-laboratories/x-app/certificates";
+import { connection_file_storage } from "@x-tech-laboratories/x-app/connection_file_storage";
+import { create_connections } from "@x-tech-laboratories/x-app/connections";
+import { bring_to_front, hold_single_instance } from "@x-tech-laboratories/x-app/electron/app";
+import type { IpcMainEventLike } from "@x-tech-laboratories/x-app/electron/bridge";
+import { trusting_fetch } from "@x-tech-laboratories/x-app/electron/certificates";
+import { create_main_fetch, create_main_stream_fetch, type FetchPolicy, type FetchRequest } from "@x-tech-laboratories/x-app/electron/fetch";
+import { create_window, is_app_page } from "@x-tech-laboratories/x-app/electron/window";
 
 import { certificate_bridge, portal_bridge, portal_events } from "../shared/desktop.ts";
 import { daemon_headers, daemon_url, device_name, no_daemon_text } from "../shared/portal.ts";

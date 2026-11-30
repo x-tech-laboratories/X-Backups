@@ -4,7 +4,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { parse_duration } from "@x-tech-laboratories/x-libs/durations";
+import { parse_duration } from "@x-tech-laboratories/x-app/durations";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 

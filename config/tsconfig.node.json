@@ -1,0 +1,22 @@
+{
+  "extends": [
+    "./tsconfig.base.json",
+    "@x-tech-laboratories/x-app/config/tsconfig/node.json"
+  ],
+  "include": [
+    "../src/server",
+    "../src/agent",
+    "../src/main",
+    "../src/preload",
+    "../src/shared",
+    "../src/app.ts",
+    "vite.config.ts",
+    "vite.android.config.ts",
+    "electron.vite.config.ts",
+    "vitest.config.ts"
+  ],
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "noUncheckedIndexedAccess": false
+  }
+}

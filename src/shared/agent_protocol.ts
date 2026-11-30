@@ -3,9 +3,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { key_host_header as header_for, shell_app } from "@x-tech-laboratories/x-libs/agent/protocol";
+import { key_host_header as header_for, shell_app } from "@x-tech-laboratories/x-app/agent/protocol";
 
-export type { LongRun, LongRunPoll, LongRunState, RunResult } from "@x-tech-laboratories/x-libs/agent/protocol";
+export type { LongRun, LongRunPoll, LongRunState, RunResult } from "@x-tech-laboratories/x-app/agent/protocol";
 
 // ── App ──────────────────────────────────────────────────────────────────────
 

@@ -1,8 +1,8 @@
 // A host's, repository's, source's or job's config as a form built from the fields the server lists, or read-only with
 // its source named.
 
-import { text_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Facts, Section, Toolbar, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { text_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Facts, Section, Toolbar, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { SECRET_MASK, type FieldKind, type FieldSpec } from "../api.ts";
 

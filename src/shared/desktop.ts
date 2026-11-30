@@ -3,11 +3,11 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { certificate_method_names, type CertificateMethods } from "@x-tech-laboratories/x-libs/certificate_protocol";
-import { connection_method_names, type ConnectionMethods } from "@x-tech-laboratories/x-libs/connection_protocol";
-import { define_bridge, type Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { define_events, type EventsClient } from "@x-tech-laboratories/x-libs/electron/events";
-import type { FetchAnswer, FetchRequest, StreamChunk, StreamHead, StreamRequest } from "@x-tech-laboratories/x-libs/electron/fetch";
+import { certificate_method_names, type CertificateMethods } from "@x-tech-laboratories/x-app/certificate_protocol";
+import { connection_method_names, type ConnectionMethods } from "@x-tech-laboratories/x-app/connection_protocol";
+import { define_bridge, type Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { define_events, type EventsClient } from "@x-tech-laboratories/x-app/electron/events";
+import type { FetchAnswer, FetchRequest, StreamChunk, StreamHead, StreamRequest } from "@x-tech-laboratories/x-app/electron/fetch";
 
 // ── Bridges ──────────────────────────────────────────────────────────────────
 

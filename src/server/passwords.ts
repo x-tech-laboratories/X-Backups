@@ -1,9 +1,9 @@
 // Password hashes from X-Libs, and the one hash file the declared admin logs in with: a bare hash, or one `name:hash`
 // line as `npm run hash-password` writes it.
 
-import { load_accounts } from "@x-tech-laboratories/x-libs/server/passwords";
+import { load_accounts } from "@x-tech-laboratories/x-app/server/passwords";
 
-export { hash_password, verify_password } from "@x-tech-laboratories/x-libs/server/passwords";
+export { hash_password, verify_password } from "@x-tech-laboratories/x-app/server/passwords";
 
 // The environment variable naming the hash file.
 export const password_hash_variable = "X_BACKUPS_PASSWORD_HASH_FILE";

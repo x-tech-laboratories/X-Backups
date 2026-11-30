@@ -1,19 +1,19 @@
 // Every host with its agent's state and health, and one host's page: its health, sources, repositories, the targets
 // running there, its runs and timers, and for an admin, enrolling and revoking its agent.
 
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { age, now_seconds, plural, size, stamp } from "@x-tech-laboratories/x-libs/web/format";
-import { Badge, Chip, type Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog, Dialog, open_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Crumbs, Facts, PageHeading, Section, Toolbar, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type Sorting } from "@x-tech-laboratories/x-libs/web/react/table";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { current_route, link, replace_query } from "@x-tech-laboratories/x-libs/web/router";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { age, now_seconds, plural, size, stamp } from "@x-tech-laboratories/x-app/web/format";
+import { Badge, Chip, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { confirm_dialog, Dialog, open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Crumbs, Facts, PageHeading, Section, Toolbar, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type Sorting } from "@x-tech-laboratories/x-app/web/react/table";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { current_route, link, replace_query } from "@x-tech-laboratories/x-app/web/router";
 import { useState } from "react";
 import { api, query, send, type HostRow, type HostSample, type RepositorySummary, type Run, type SourceRow, type TimerRow } from "../api.ts";
-import { Sparkline } from "@x-tech-laboratories/x-libs/web/react/charts";
+import { Sparkline } from "@x-tech-laboratories/x-app/web/react/charts";
 import { can } from "../session.ts";
 import { use_changes } from "../ui.tsx";
 import { RepositoriesTable, RunsTable, TimersTable, touches, type Refresh } from "./shared.tsx";

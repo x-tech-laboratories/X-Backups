@@ -1,10 +1,10 @@
 // Every source: the paths and excludes on one managed host, and the jobs backing them up; and one source's page.
 
-import { Chip } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable } from "@x-tech-laboratories/x-libs/web/react/table";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { Chip } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable } from "@x-tech-laboratories/x-app/web/react/table";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { Fragment } from "react";
 import { api, type SourceRow } from "../api.ts";
 import { can } from "../session.ts";

@@ -8,8 +8,8 @@
 
 import { readFileSync } from "node:fs";
 
-import type { JsonSchema, ParamSpec } from "@x-tech-laboratories/x-libs/api_spec";
-import { register_mcp_route, route_tools, type RouteToolSpec } from "@x-tech-laboratories/x-libs/server/mcp";
+import type { JsonSchema, ParamSpec } from "@x-tech-laboratories/x-app/api_spec";
+import { register_mcp_route, route_tools, type RouteToolSpec } from "@x-tech-laboratories/x-app/server/mcp";
 import type { FastifyInstance } from "fastify";
 
 import { CHECK_KINDS } from "./borg/checks.ts";

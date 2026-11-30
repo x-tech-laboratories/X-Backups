@@ -1,7 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LocalAgent } from "@x-tech-laboratories/x-libs/server/agents/local";
+import { LocalAgent } from "@x-tech-laboratories/x-app/server/agents/local";
 import { describe, expect, it } from "vitest";
 import { command_runner } from "../../src/agent/agent.ts";
 import { read_health } from "../../src/agent/health.ts";

@@ -1,13 +1,13 @@
 // Every job with its status rolled up from its targets, and one job's page: its sources and repositories, a target per
 // host and repository with its freshness, its tasks and its runs.
 
-import { Badge, StateBadge, type Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable } from "@x-tech-laboratories/x-libs/web/react/table";
-import { Age } from "@x-tech-laboratories/x-libs/web/react/time";
-import { age, duration, size, stamp, until } from "@x-tech-laboratories/x-libs/web/format";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { Badge, StateBadge, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable } from "@x-tech-laboratories/x-app/web/react/table";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
+import { age, duration, size, stamp, until } from "@x-tech-laboratories/x-app/web/format";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { overdue } from "../attention.ts";
 import { api, query, type JobRow, type Level, type RepositorySummary, type Run, type SourceRow } from "../api.ts";
 import { can } from "../session.ts";

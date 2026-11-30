@@ -6,12 +6,12 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { Capacitor } from "@capacitor/core";
-import type { CertificateClient } from "@x-tech-laboratories/x-libs/certificate_protocol";
-import type { ConnectionClient } from "@x-tech-laboratories/x-libs/connection_protocol";
-import { create_connections, type Connections } from "@x-tech-laboratories/x-libs/connections";
-import { create_page_fetch, create_page_stream_fetch } from "@x-tech-laboratories/x-libs/electron/fetch";
-import { phone_certificates } from "@x-tech-laboratories/x-libs/phone_certificates";
-import { local_connection_storage } from "@x-tech-laboratories/x-libs/web/connection_storage";
+import type { CertificateClient } from "@x-tech-laboratories/x-app/certificate_protocol";
+import type { ConnectionClient } from "@x-tech-laboratories/x-app/connection_protocol";
+import { create_connections, type Connections } from "@x-tech-laboratories/x-app/connections";
+import { create_page_fetch, create_page_stream_fetch } from "@x-tech-laboratories/x-app/electron/fetch";
+import { phone_certificates } from "@x-tech-laboratories/x-app/phone_certificates";
+import { local_connection_storage } from "@x-tech-laboratories/x-app/web/connection_storage";
 import type { DesktopWindow } from "../shared/desktop.ts";
 import { daemon_headers, daemon_url, device_name, follow_stream, no_daemon_text, type StreamHandlers } from "../shared/portal.ts";
 

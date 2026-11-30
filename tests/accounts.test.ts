@@ -1,4 +1,4 @@
-import { AccountStore, digest } from "@x-tech-laboratories/x-libs/server/account_store";
+import { AccountStore, digest } from "@x-tech-laboratories/x-app/server/account_store";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { adopt_old_accounts, check_grants, has_role, roles } from "../src/server/auth.ts";

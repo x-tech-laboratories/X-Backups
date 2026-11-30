@@ -2,19 +2,19 @@
 
 import { join } from "node:path";
 
-import { backup_naming, keep_backing_up } from "@x-tech-laboratories/x-libs/backups";
-import { LocalAgent } from "@x-tech-laboratories/x-libs/server/agents/local";
-import { json_backup_schedule } from "@x-tech-laboratories/x-libs/server/backup_routes";
-import { sqlite_backups, take_staged_restore } from "@x-tech-laboratories/x-libs/server/sqlite_backups";
-import { read_server_config } from "@x-tech-laboratories/x-libs/server/config";
+import { backup_naming, keep_backing_up } from "@x-tech-laboratories/x-app/backups";
+import { LocalAgent } from "@x-tech-laboratories/x-app/server/agents/local";
+import { json_backup_schedule } from "@x-tech-laboratories/x-app/server/backup_routes";
+import { sqlite_backups, take_staged_restore } from "@x-tech-laboratories/x-app/server/sqlite_backups";
+import { read_server_config } from "@x-tech-laboratories/x-app/server/config";
 
 import { command_runner } from "../agent/agent.ts";
 import { read_health } from "../agent/health.ts";
 import { AgentHub } from "./agents/hub.ts";
 import { AgentTokens } from "./agents/tokens.ts";
 import { build_app } from "./app.ts";
-import type { ProxySignIn } from "@x-tech-laboratories/x-libs/server/account_sign_in";
-import { OidcClient, oidc_from_environment } from "@x-tech-laboratories/x-libs/server/oidc";
+import type { ProxySignIn } from "@x-tech-laboratories/x-app/server/account_sign_in";
+import { OidcClient, oidc_from_environment } from "@x-tech-laboratories/x-app/server/oidc";
 
 import { load_password_hash } from "./auth.ts";
 import { own_host } from "./config.ts";

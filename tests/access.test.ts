@@ -11,7 +11,7 @@ import { parse_config, type Config } from "../src/server/config.ts";
 import { Poller } from "../src/server/poller.ts";
 import { Scheduler } from "../src/server/scheduler.ts";
 import { Store } from "../src/server/store.ts";
-import { code_at } from "@x-tech-laboratories/x-libs/server/totp";
+import { code_at } from "@x-tech-laboratories/x-app/server/totp";
 import { FakeAgent } from "./agents/fake_agent.ts";
 
 const LIST = JSON.stringify({ archives: [{ name: "a1", time: "2026-10-01T10:00:00" }] });

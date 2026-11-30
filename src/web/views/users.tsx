@@ -1,7 +1,7 @@
 // Who may sign in, on the X-Libs account pages: what each role may do, and which jobs a user is granted.
 
-import { AccountView as SharedAccountView, UsersView as SharedUsersView, type AccessWords } from "@x-tech-laboratories/x-libs/web/react/accounts";
-import { use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
+import { AccountView as SharedAccountView, UsersView as SharedUsersView, type AccessWords } from "@x-tech-laboratories/x-app/web/react/accounts";
+import { use_resource } from "@x-tech-laboratories/x-app/web/react/states";
 import { type ChangeEvent } from "react";
 import { api, type RepositorySummary } from "../api.ts";
 import { accounts, load_me, me, type Grant } from "../session.ts";

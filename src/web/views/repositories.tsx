@@ -1,11 +1,11 @@
 // Every target, a job's backups from one host to one repository or a repository only watched, as cards or a table,
 // searched, filtered and sorted, with the choices kept in the URL.
 
-import { Segmented, SearchBox, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { PageHeading, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { current_route, link, replace_query } from "@x-tech-laboratories/x-libs/web/router";
-import { sorting_from, type Sorting } from "@x-tech-laboratories/x-libs/web/tables";
+import { Segmented, SearchBox, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { PageHeading, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { current_route, link, replace_query } from "@x-tech-laboratories/x-app/web/router";
+import { sorting_from, type Sorting } from "@x-tech-laboratories/x-app/web/tables";
 import { useState } from "react";
 import { failing, overdue, repository_reasons } from "../attention.ts";
 import { api, type ConfigInfo, type RepositorySummary } from "../api.ts";

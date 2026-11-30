@@ -3,11 +3,11 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { Agent as XLibsAgent } from "@x-tech-laboratories/x-libs/server/agents/agent";
+import type { Agent as XLibsAgent } from "@x-tech-laboratories/x-app/server/agents/agent";
 
 export {
   AgentError, ended_stream, type AgentRunOptions, type AgentStreamOptions, type CommandStream, type LongRun, type LongRunPoll, type LongRunState,
-} from "@x-tech-laboratories/x-libs/server/agents/agent";
+} from "@x-tech-laboratories/x-app/server/agents/agent";
 
 // ── Agent ────────────────────────────────────────────────────────────────────
 

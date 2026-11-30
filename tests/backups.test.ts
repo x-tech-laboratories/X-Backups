@@ -2,9 +2,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { backup_naming } from "@x-tech-laboratories/x-libs/backups";
-import { json_backup_schedule } from "@x-tech-laboratories/x-libs/server/backup_routes";
-import { sqlite_backups, take_staged_restore } from "@x-tech-laboratories/x-libs/server/sqlite_backups";
+import { backup_naming } from "@x-tech-laboratories/x-app/backups";
+import { json_backup_schedule } from "@x-tech-laboratories/x-app/server/backup_routes";
+import { sqlite_backups, take_staged_restore } from "@x-tech-laboratories/x-app/server/sqlite_backups";
 import type { FastifyInstance } from "fastify";
 import { afterEach, expect, it, vi } from "vitest";
 
