@@ -49,7 +49,7 @@ const schedule_presets = ["hourly", "daily", "weekly", "monthly", "daily 02:00",
 
 // Where an entry is shown once saved: its own page, or Settings for a repository, which has a page per target.
 function entity_page(kind: EntityKind, name: string): string {
-  return kind === "repositories" ? link(["settings"]) : link([kind, name]);
+  return kind === "repositories" ? link(["config"]) : link([kind, name]);
 }
 
 // ── Settings panels ──────────────────────────────────────────────────────────
@@ -68,7 +68,7 @@ export function EntityPanels() {
                 ? <p className="muted">{`No ${labels[info.kind][1].toLowerCase()} written yet.`}</p>
                 : <ul className="plain-list">{info.entries.map((entry) => <li key={entry.name}><a href={entry_link(info.kind, entry)}>{entry.name}</a> <SourceChip entry={entry} /></li>)}</ul>}
             </div>
-            {info.editable && <a className="button" href={link(["settings", "new", info.kind])}>{`Add ${labels[info.kind][0]}`}</a>}
+            {info.editable && <a className="button" href={link(["config", "new", info.kind])}>{`Add ${labels[info.kind][0]}`}</a>}
           </Section>
         ))}
       </Loaded>
@@ -77,7 +77,7 @@ export function EntityPanels() {
 }
 
 function entry_link(kind: EntityKind, entry: EntityEntry): string {
-  return entry.flat ? link(["repositories", String(entry.fields.id ?? entry.name), "config"]) : link(["settings", kind, entry.name]);
+  return entry.flat ? link(["repositories", String(entry.fields.id ?? entry.name), "config"]) : link(["config", kind, entry.name]);
 }
 
 function SourceChip({ entry }: { entry: EntityEntry }) {
@@ -115,15 +115,15 @@ export function EntityView({ kind: kind_text_given, name }: { kind: string; name
 
   return (
     <div className="page">
-      <Crumbs items={[["Settings", link(["settings"])], [kind ? labels[kind][1] : kind_text_given, null], [title, null]]} />
+      <Crumbs items={[["Configuration", link(["config"])], [kind ? labels[kind][1] : kind_text_given, null], [title, null]]} />
       <h1>{title}</h1>
       <div className="stack">
         <Loaded resource={loaded} lines={6}>
           {(answer) => {
-            if (answer === null || kind === undefined) return <Empty title={`No kind ${kind_text_given}.`} hint={<a href={link(["settings"])}>Settings</a>} />;
+            if (answer === null || kind === undefined) return <Empty title={`No kind ${kind_text_given}.`} hint={<a href={link(["config"])}>Configuration</a>} />;
             const { info, choices } = answer;
             const entry = shown!.entry;
-            if (shown!.show === "missing") return <Empty title={`No ${labels[kind][0]} named ${name} is written in the config.`} hint={<a href={link(["settings"])}>Settings</a>} />;
+            if (shown!.show === "missing") return <Empty title={`No ${labels[kind][0]} named ${name} is written in the config.`} hint={<a href={link(["config"])}>Configuration</a>} />;
             if (shown!.show === "flat") {
               return <div className="banner" role="note">This repository is an entry of the older shape, a host, repository, source and job in one, so it is changed on <a href={entry_link(kind, entry!)}>its Config tab</a>.</div>;
             }
@@ -230,7 +230,7 @@ function Editor({ kind, info, entry, choices, reload }: EditorProps) {
         try {
           await send("DELETE", `/api/config/${kind}/${encodeURIComponent(removed.name)}`);
           toast(`${removed.name} removed.`, { tone: "warn" });
-          location.hash = kind === "repositories" ? link(["settings"]) : link([kind]);
+          location.hash = kind === "repositories" ? link(["config"]) : link([kind]);
         } catch (error) {
           toast(`Could not remove it: ${describe_error(error)}`, { tone: "bad" });
         }

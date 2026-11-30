@@ -536,7 +536,7 @@ function ScheduleTab({ repository, refreshes, refresh }: TabProps) {
 function EventsTab({ id, refreshes }: TabProps) {
   const [level, set_level] = useState(() => current_route().query.get("level") ?? "");
   const [page, set_page] = useState(() => Number(current_route().query.get("page") ?? 1));
-  const events = use_resource(() => api<EventRow[]>(`/api/events${query({ target: id, level, limit: page_size + 1, offset: (page - 1) * page_size })}`), [id, level, page]);
+  const events = use_resource(() => api<EventRow[]>(`/api/events/history${query({ target: id, level, limit: page_size + 1, offset: (page - 1) * page_size })}`), [id, level, page]);
   use_refreshes(events, refreshes);
 
   return (
@@ -589,7 +589,7 @@ function ConfigLocked({ config }: { config: RepositoryConfig }) {
       {config.source === "declared"
         ? <><strong>Declared in the Nix configuration.</strong> Change it there, under services.x-backups.repositories or the job, sources and host it is built from, and switch the system to apply it.</>
         : config.config_mode !== "declarative"
-          ? <><strong>Built from a job.</strong> This target is built from its job, sources, host and repository, so change those in <a href={link(["settings"])}>Settings</a>.</>
+          ? <><strong>Built from a job.</strong> This target is built from its job, sources, host and repository, so change those under <a href={link(["config"])}>Configuration</a>.</>
           : <><strong>Added from this page,</strong> but the config is declarative now, so the page shows it read-only.</>}
     </div>
     <ConfigTools fields={config.fields} />

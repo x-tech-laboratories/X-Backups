@@ -1,23 +1,17 @@
-// The smaller pages: the week of tasks and host timers, the event log, and the settings.
+// The smaller pages: the week of tasks and host timers, the event log, and the configuration.
 
 import { add_days, start_of_day } from "@x-tech-laboratories/x-app/dates";
 import { ButtonGroup, Segmented, Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Facts, Section, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
-import { BackupSettings } from "@x-tech-laboratories/x-app/web/react/backup_settings";
-import { create_api } from "@x-tech-laboratories/x-app/web/api";
-import { backup_client } from "@x-tech-laboratories/x-app/web/backups";
 import { Empty, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
 import { Pager } from "@x-tech-laboratories/x-app/web/react/table";
 import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 import { now_seconds, stamp } from "@x-tech-laboratories/x-app/web/format";
 import { current_route, link, replace_query } from "@x-tech-laboratories/x-app/web/router";
-import type { Theme } from "@x-tech-laboratories/x-app/web/theme";
 import { useEffect, useRef, useState } from "react";
 import { timer_problem } from "../attention.ts";
-import { daemon_fetch } from "../daemon.ts";
 import { api, ApiError, query, send, type ConfigInfo, type EventRow, type RepositorySummary, type Setting, type TaskView, type TimerRow, type TimerRun } from "../api.ts";
-import { theme, use_changes } from "../ui.tsx";
-import { ConnectionsSection } from "./connections.tsx";
+import { use_changes } from "../ui.tsx";
 import { EntityPanels } from "./entity_config.tsx";
 import { event_levels, EventsList, TimersTable, touches } from "./shared.tsx";
 import { task_label, TasksTable } from "./tasks.tsx";
@@ -216,7 +210,7 @@ export function EventsView() {
   const [repository, set_repository] = useState(query_given.get("repository") ?? "");
   const [level, set_level] = useState(query_given.get("level") ?? "");
   const [page, set_page] = useState(Number(query_given.get("page") ?? 1));
-  const events = use_resource(() => api<EventRow[]>(`/api/events${query({ target: repository, level, limit: page_size + 1, offset: (page - 1) * page_size })}`), [repository, level, page]);
+  const events = use_resource(() => api<EventRow[]>(`/api/events/history${query({ target: repository, level, limit: page_size + 1, offset: (page - 1) * page_size })}`), [repository, level, page]);
   const repositories = use_resource(() => api<RepositorySummary[]>("/api/repositories"), []);
   use_changes((changes) => { if (page === 1 && touches(changes, null, ["repository", "run"])) events.reload(true); });
 
@@ -271,33 +265,17 @@ const source_text: Record<Setting["source"], [label: string, title: string]> = {
   default: ["default", "Built in; nothing sets it"],
 };
 
-const theme_options: [value: Theme, text: string][] = [["system", "Follow the system"], ["light", "Light"], ["dark", "Dark"]];
-
-// The state database's backups; changing them needs an admin.
-const backups = backup_client(create_api({ fetch: daemon_fetch }));
-
-export function SettingsView() {
-  const [chosen, set_chosen] = useState(theme.get);
+// X-Backups' configuration: how it is kept, the defaults every repository takes, and each kind of entry; the theme,
+// the connections and the state database's backups are in the base app's Settings.
+export function ConfigView() {
   const config = use_resource(() => api<ConfigInfo>("/api/config"), []);
   use_changes((changes) => { if (touches(changes, null, ["config"])) config.reload(true); });
-  useEffect(() => theme.on_change(set_chosen), []);
 
   return (
     <div className="page">
-      <h1>Settings</h1>
-      <ConnectionsSection />
-      <Section title="Appearance">
-        <div>
-          <Select label="Theme" options={theme_options} value={chosen} on_change={(value) => theme.set(value)} />
-          <p className="muted small">Kept on this device only.</p>
-        </div>
-      </Section>
+      <h1>Configuration</h1>
       <div className="stack"><Loaded resource={config} lines={4}>{(info) => <ConfigurationPanel info={info} saved={() => config.reload(true)} />}</Loaded></div>
       <div>{config.data ? <EntityPanels /> : <Skeleton lines={3} />}</div>
-      <Section title="Backups">
-        {/* A restore restarts the server, so the page loads again once it answers. */}
-        <BackupSettings device={backups} data_name="accounts, task overrides, agent tokens and history" on_restored={() => setTimeout(() => window.location.reload(), 3000)} />
-      </Section>
     </div>
   );
 }

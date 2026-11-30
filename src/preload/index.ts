@@ -1,10 +1,8 @@
-// The desktop page's bridge to the main process: the connection manager, its requests to the chosen daemon, the
-// daemon's change stream and the trusted certificates.
+// Gives the desktop app's page its calls to the main process, under the names the page looks for.
 
 import { contextBridge, ipcRenderer } from "electron";
+import { run_preload } from "@x-tech-laboratories/x-app/app/preload";
 
-import { certificate_bridge, portal_bridge, portal_events } from "../shared/desktop.ts";
+import { app } from "../app.ts";
 
-portal_bridge.expose(contextBridge, ipcRenderer);
-portal_events.expose(contextBridge, ipcRenderer);
-certificate_bridge.expose(contextBridge, ipcRenderer);
+run_preload(app, { contextBridge, ipcRenderer });

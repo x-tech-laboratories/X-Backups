@@ -312,12 +312,12 @@ function FilesTab({ base, archive, restore_dir, target }: FilesTabProps) {
       toast(`A ${repository.running_run.kind} is running on ${repository.name}; download once it ends.`, { tone: "warn" });
       return;
     }
-    if (host === "android") {
+    if (host() === "android") {
       toast("The Android app cannot save downloads yet; download from the browser or the desktop app.", { tone: "warn" });
       return;
     }
     // A portal's page has no session with the daemon for a plain link to use, so it fetches the file with the device's token.
-    if (is_portal) {
+    if (is_portal()) {
       await save_from_daemon(anchor.getAttribute("href")!).catch((error: Error) => toast(error.message, { tone: "bad" }));
       return;
     }

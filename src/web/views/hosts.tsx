@@ -72,7 +72,7 @@ export function HostsView() {
 
   return (
     <div className="page">
-      <PageHeading title="Hosts" actions={can("admin") && <a className="button" href={link(["settings", "new", "hosts"])}>Add host</a>} />
+      <PageHeading title="Hosts" actions={can("admin") && <a className="button" href={link(["config", "new", "hosts"])}>Add host</a>} />
       <Toolbar>
         <Select label="Agent" options={state_filters} value={state} on_change={(value) => { set_state(value); replace_query({ state: value }); }} />
       </Toolbar>
@@ -80,7 +80,7 @@ export function HostsView() {
         <Loaded resource={answer} lines={5}>
           {([hosts, samples]) => {
             if (hosts.length === 0) {
-              return <Empty title="No hosts yet." hint={can("admin") ? <a href={link(["settings", "new", "hosts"])}>Add a host in Settings</a> : "Hosts are declared in the Nix configuration under services.x-backups.hosts."} />;
+              return <Empty title="No hosts yet." hint={can("admin") ? <a href={link(["config", "new", "hosts"])}>Add a host under Configuration</a> : "Hosts are declared in the Nix configuration under services.x-backups.hosts."} />;
             }
             const shown = hosts.filter((host) => state === "" || (state === "away" ? agent_away(host) : state === "connected" ? host.connected : host.kind === "storage-only"));
             if (shown.length === 0) return <Empty title="No host matches this filter." />;
@@ -269,7 +269,7 @@ function HostHeader({ host, refresh }: { host: HostRow; refresh: Refresh }) {
       actions={can("admin") && host.kind === "managed" && !host.own && <>
         {host.agent_key === null && <button className={host.enrolled ? undefined : "accent solid"} onClick={() => enrol(host, refresh)}>{host.enrolled ? "Issue a new token" : "Enrol agent"}</button>}
         {host.enrolled && <button className="danger" onClick={() => revoke(host, refresh)}>Revoke token</button>}
-        <a className="button" href={link(["settings", "hosts", host.name])}>Config</a>
+        <a className="button" href={link(["config", "hosts", host.name])}>Config</a>
       </>}>
       <p className="muted" role="status" aria-live="polite">
         {host.kind === "storage-only" ? "Storage-only: holds repositories reached through borg serve." : host.address ?? "This server's own machine."}

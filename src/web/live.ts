@@ -1,7 +1,15 @@
 // Listens to the server's stream of changes, and falls back to fetching now and then while the stream is down.
 
 import type { Change } from "./api.ts";
-import { follow_daemon_stream, is_portal } from "./daemon.ts";
+import { page } from "@x-tech-laboratories/x-app/app/web/page";
+
+import { is_portal } from "./daemon.ts";
+
+interface StreamHandlers {
+  on_open: () => void;
+  on_message: (data: string) => void;
+  on_error: () => void;
+}
 
 // How often a page refetches while the stream is down and the page is in view.
 const fallback_interval_in_milliseconds = 15_000;
@@ -33,7 +41,7 @@ function tell(changes: Change[] | null): void {
 // Opens the stream once logged in; reopening while it is open does nothing.
 export function connect(): void {
   if (stop_stream !== null) return;
-  stop_stream = follow_daemon_stream("/api/stream", {
+  const handlers: StreamHandlers = {
     on_open: () => {
       up = true;
       stop_fallback();
@@ -55,7 +63,19 @@ export function connect(): void {
       was_down = true;
       start_fallback();
     },
-  });
+  };
+  // A portal hears that something changed from the base app, as the server's stream of changes needs a browser's own
+  // sign-in; it then reads everything again.
+  if (is_portal()) {
+    handlers.on_open();
+    stop_stream = page().on_change(() => tell(null));
+    return;
+  }
+  const source = new EventSource("api/stream");
+  source.onopen = handlers.on_open;
+  source.onmessage = (message) => handlers.on_message(message.data);
+  source.onerror = handlers.on_error;
+  stop_stream = () => source.close();
 }
 
 export function disconnect(): void {
@@ -73,7 +93,7 @@ export function stream_up(): boolean {
 // when the server now names another script than the one running.
 // A portal's page is bundled with the app, so a deploy of the daemon never replaces it.
 async function reload_if_replaced(): Promise<boolean> {
-  if (is_portal) return false;
+  if (is_portal()) return false;
   const running = document.querySelector("script[type=module][src]")?.getAttribute("src");
   try {
     const page = await (await fetch("/", { cache: "no-store" })).text();
