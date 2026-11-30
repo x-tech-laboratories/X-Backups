@@ -36,5 +36,6 @@ export const app = define_app({
   // The token start X-Backups gave before it ran on the base app, so its tokens keep working.
   token_prefix: "xb",
   history_days: 0,
-  host_tables: { backups: { hosts: ["server"], network: "any", routes: true, api: backups_api } },
+  // Named borg, since the base app serves its own backups under /api/backups/.
+  host_tables: { borg: { hosts: ["server"], network: "any", routes: true, api: backups_api } },
 });

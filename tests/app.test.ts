@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommandStream } from "../src/server/agents/agent.ts";
 import { AgentHub } from "../src/server/agents/hub.ts";
 import { AgentTokens } from "../src/server/agents/tokens.ts";
-import { build_app } from "../src/server/app.ts";
+import { build_app } from "./helpers/backups_app.ts";
 import { hash_password } from "../src/server/auth.ts";
 import { WAITING_FOR_AGENT } from "../src/server/borg/repository.ts";
 import { cmd_result } from "../src/server/borg/types.ts";
@@ -68,7 +68,7 @@ beforeEach(async () => {
     commands.push(command);
     return command.includes("borg") && command.includes("list") ? cmd_result(0, LIST, "") : cmd_result(0, "", "");
   }, fake_stream);
-  app = await build_app({ serve_web: false, logger: false, password_hash, poller, store });
+  app = await build_app({ password_hash, poller, store });
   const login = await app.inject({ method: "POST", url: "/api/login", payload: { name: "admin", password: "correct horse" } });
   cookie = String(login.headers["set-cookie"]).split(";")[0];
 });
@@ -360,7 +360,7 @@ describe("actions and runs", () => {
   it("logs events", async () => {
     await post("/api/repositories/odin/actions/run_backup");
 
-    const events = (await get("/api/events?repository=odin")).json();
+    const events = (await get("/api/events/history?repository=odin")).json();
 
     expect(events.some((event: { message: string }) => event.message.startsWith("Backup started"))).toBe(true);
   });
@@ -390,7 +390,7 @@ describe("jobs, sources and schedules", () => {
 
     expect((await get("/api/sources/etc")).json()).toMatchObject({ host: "server", paths: ["/etc"], exclude: ["*.tmp"], jobs: ["nightly"] });
     expect((await get("/api/jobs/nightly")).json()).toMatchObject({ sources: ["etc"], repositories: ["disk"], settings: { keep_daily: 7 }, targets: [{ id: "nightly:server:disk" }] });
-    expect((await get("/api/repositories/nightly:server:disk")).json()).toMatchObject({ writers: ["nightly"], repository_targets: [], tasks: [] });
+    expect((await get("/api/repositories/nightly:server:disk")).json()).toMatchObject({ writers: ["nightly"], repository_targets: [] });
     expect((await get("/api/hosts")).json()[0]).toMatchObject({ name: "server", sources: ["etc"], repositories: ["disk"] });
   });
 
@@ -484,7 +484,7 @@ describe("config from the page", () => {
     editable_store = new Store(":memory:");
     const editable_hub = new AgentHub(new AgentTokens(editable_store), { local: { host: "local", agent: new FakeAgent() } });
     editable_poller = new Poller(sources.config(), editable_store, editable_hub, async () => cmd_result(0, LIST, ""));
-    editable_app = await build_app({ serve_web: false, logger: false, password_hash, poller: editable_poller, store: editable_store, sources });
+    editable_app = await build_app({ password_hash, poller: editable_poller, store: editable_store, sources });
     const login = await editable_app.inject({ method: "POST", url: "/api/login", payload: { name: "admin", password: "correct horse" } });
     session = String(login.headers["set-cookie"]).split(";")[0];
   });

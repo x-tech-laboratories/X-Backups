@@ -66,7 +66,7 @@ const seen_kind: Record<EntityKind, "host" | "repository" | "source" | "job"> = 
 // ── Actions ──────────────────────────────────────────────────────────────────
 
 // Each action the page may ask for, calling the repository's method for it.
-const actions: Record<string, (repository: BorgRepository, body: ActionBody) => ActionStart> = {
+export const actions: Record<string, (repository: BorgRepository, body: ActionBody) => ActionStart> = {
   run_backup: (repository) => repository.run_backup(),
   dry_run_backup: (repository) => repository.dry_run_backup(),
   prune_preview: (repository) => repository.prune_preview(),
@@ -121,7 +121,7 @@ export interface BackupsWorld {
   poller: Poller;
   agents: AgentHub;
   scheduler: Scheduler;
-  sources: ConfigSources;
+  sources: ConfigSources | null;
   server_name: string;
 }
 
@@ -130,7 +130,8 @@ export interface BackupsWorld {
 export async function register_backups_routes(app: FastifyInstance, parts: () => BackupsWorld): Promise<void> {
   const poller = lazy(() => parts().poller);
   const store = lazy(() => parts().store);
-  const sources = lazy(() => parts().sources);
+  // Where the config comes from; without them, as in a config built by hand, it is the poller's own and read-only.
+  const sources_now = (): ConfigSources | null => parts().sources;
   const agents = lazy(() => parts().agents);
   const scheduler = lazy(() => parts().scheduler);
 
@@ -358,21 +359,21 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
     if (watched === null) return reply;
     const { name, host, interval_in_seconds, borg, source } = watched.config;
     // A job's target has no entry of its own, so it shows its built fields and is changed through its entities.
-    const written = sources?.entry(name) ?? null;
+    const written = sources_now()?.entry(name) ?? null;
     const fields = written ?? mask({ name, host, interval: interval_in_seconds, ...borg });
-    const may_edit = Boolean(sources?.editable) && has_role(request.viewer!.role, "admin");
-    return { source, editable: may_edit && source === "page" && written !== null, config_mode: sources?.mode ?? "declarative", fields };
+    const may_edit = Boolean(sources_now()?.editable) && has_role(request.viewer!.role, "admin");
+    return { source, editable: may_edit && source === "page" && written !== null, config_mode: sources_now()?.mode ?? "declarative", fields };
   });
 
   // ── Config ───────────────────────────────────────────────────────────────
 
   // How the config is kept, the fields a repository takes, and the defaults with where each came from.
   app.get("/api/config", async (request) => ({
-    mode: sources?.mode ?? "declarative",
-    editable: Boolean(sources?.editable) && has_role(request.viewer!.role, "admin"),
+    mode: sources_now()?.mode ?? "declarative",
+    editable: Boolean(sources_now()?.editable) && has_role(request.viewer!.role, "admin"),
     fields: field_list(),
-    settings: sources?.settings() ?? Object.entries(default_settings).map(([name, { fallback }]) => ({ name, value: fallback, source: "default" })),
-    shadowed: sources?.shadowed() ?? [],
+    settings: sources_now()?.settings() ?? Object.entries(default_settings).map(([name, { fallback }]) => ({ name, value: fallback, source: "default" })),
+    shadowed: sources_now()?.shadowed() ?? [],
   }));
 
   // Applies a config the sources accepted, logging what changed on the repository it concerns.
@@ -383,6 +384,7 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   };
 
   const editing = (reply: FastifyReply): ConfigSources | null => {
+    const sources = sources_now();
     if (sources?.editable) return sources;
     void reply.code(403).send({ error: "The config is declarative here: change it in the Nix configuration." });
     return null;
@@ -704,11 +706,11 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
     const flat = new Set((poller.entities?.repositories ?? []).filter((repository) => repository.expanded_from !== null).map((repository) => repository.name));
     return {
       kind,
-      mode: sources?.mode ?? "declarative",
-      editable: Boolean(sources?.editable) && has_role(request.viewer!.role, "admin"),
+      mode: sources_now()?.mode ?? "declarative",
+      editable: Boolean(sources_now()?.editable) && has_role(request.viewer!.role, "admin"),
       fields: entity_field_list(kind),
       tasks: entity_tasks(kind),
-      entries: (sources?.entries(kind) ?? [])
+      entries: (sources_now()?.entries(kind) ?? [])
         .filter((entry) => sees(shown, { kind: seen_kind[kind], name: entry.name }))
         .map((entry) => ({ ...entry, flat: kind === "repositories" && flat.has(entry.name) })),
     };

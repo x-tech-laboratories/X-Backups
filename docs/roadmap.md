@@ -13,6 +13,13 @@ the [app reviews](/app-reviews/)), including what was once out of scope: reposit
 cloud sync, hooks and database dumps. Each item names the tools that already have it. The task numbers in brackets
 are the ones commits and older notes refer to.
 
+## Code
+
+### Index checks
+
+Turn on TypeScript's `noUncheckedIndexedAccess`, which X-App's settings use and X-Backups was written without; the
+tsconfigs in `config/` turn it off for now.
+
 ## Features
 
 ### Repository creation [47]

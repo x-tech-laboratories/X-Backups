@@ -43,7 +43,7 @@ to scripts:
 | `GET /api/schedule?text=`                      | a schedule described in words with its next three times   |
 | `GET /api/hosts`                               | each host with its agent's state and newest health reading |
 | `POST`, `DELETE /api/hosts/:name/token`        | issue or revoke a host's agent token (admin)              |
-| `GET /api/events`                              | the event log                                             |
+| `GET /api/events/history`                      | the event log                                             |
 | `GET /api/stream`                              | server-sent events for run state and output, polls and config changes |
 
 ## Backing up X-Backups itself

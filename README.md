@@ -18,7 +18,7 @@ device signs in for a token of its own, named "X-Backups on <device>", kept by t
 page; Remove or Sign out gives it back. A self-signed certificate is offered for trust once. See
 [Getting started](docs/user/getting-started.md#desktop-and-android-apps).
 
-**Documentation: <https://x-tech-laboratories.github.io/X-Backups/>**, built from `docs/` with the [X-Libs site framework](https://github.com/x-tech-laboratories/X-Libs#a-static-site), with the [user guide](docs/user/index.md),
+**Documentation: <https://x-tech-laboratories.github.io/X-Backups/>**, built from `docs/` with the [X-App site framework](https://github.com/x-tech-laboratories/X-App#a-static-site), with the [user guide](docs/user/index.md),
 [architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and [changelog](docs/changelog.md).
 
 ## Layout
@@ -36,7 +36,7 @@ page; Remove or Sign out gives it back. A self-signed certificate is offered for
 ## Development
 
 ```sh
-nix develop          # or: nix-shell
+nix develop ./nix    # or: nix-shell nix/shell.nix
 npm install
 npm run hash-password   # asks for the login password, writes password.hash
 npm run dev:server   # API on http://127.0.0.1:7710
@@ -47,8 +47,8 @@ npm run dev          # the desktop app, against a server added under Settings â†
 Desktop and Android builds:
 
 ```sh
-npm run dist           # AppImage and Flatpak in dist-desktop/
-npm run build:android  # the page in out/android, synced into android/; then: cd android && ./gradlew assembleDebug
+npm run dist           # the AppImage and Flatpak bundle
+npm run build:android  # the phone's page and its Capacitor project in android/; then: cd android && ./gradlew assembleDebug
 npm run icons          # every icon, regenerated from resources/icon.svg
 ```
 
@@ -78,7 +78,7 @@ build reads its npm packages straight from `package-lock.json`, so a lock file c
 
 - The Android APK is a debug build: the repository holds no signing key yet, so CI cannot sign a release.
 - Downloading archive files works in the browser and on the desktop, but not in the Android app, which says so:
-  Android's WebView saves no file from a page without a native download handler, which X-Libs does not offer yet.
+  Android's WebView saves no file from a page without a native download handler, which X-App does not offer yet.
 
 ## Licence
 

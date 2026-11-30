@@ -13,7 +13,7 @@ separate agent; one is built in.
 Add the flake as an input and import its modules:
 
 ```nix
-inputs.x-backups.url = "github:x-tech-laboratories/X-Backups";
+inputs.x-backups.url = "github:x-tech-laboratories/X-Backups?dir=nix";
 ```
 
 On the server, `nixosModules.default` runs X-Backups as a service:
@@ -58,7 +58,7 @@ npm run hash-password -- <file>
 ```
 
 It asks for the password and writes the file readable only by you. The admin is called `admin` unless `adminName`
-(`X_BACKUPS_ADMIN_NAME`) says otherwise.
+(`admin_name` in the config, `adminName` in the module) says otherwise.
 
 ## Without NixOS
 
@@ -70,18 +70,17 @@ npm run build
 X_BACKUPS_CONFIG=config.json X_BACKUPS_PASSWORD_HASH_FILE=password.hash npm start
 ```
 
-`npm start` serves the API and the page together on port 7710. `HOST` and `PORT`, or `--host` and `--port`, change
-where it listens; `--help` lists the options. `config.example.json` in the repository is a complete config to start
+`npm start` serves the API and the page together on port 7710. `X_BACKUPS_HOST` and `X_BACKUPS_PORT`, or `--host` and
+`--port`, change where it listens; `--help` lists the options. `config.example.json` in the repository is a complete config to start
 from. The server needs `borg` and `ssh` on its `PATH` for the built-in agent.
 
 | Variable                       | What it sets                                                     |
 | :----------------------------- | :--------------------------------------------------------------- |
-| `X_BACKUPS_CONFIG`             | the declared config file                                         |
+| `X_BACKUPS_CONFIG`             | the declared config file, which also names the state database (`database`), its backups (`backups_folder`) and the admin's name (`admin_name`) |
 | `X_BACKUPS_PASSWORD_HASH_FILE` | the admin's password hash                                        |
 | `X_BACKUPS_STATE_DIR`          | where the database and page-managed config live, `state/` by default |
 | `X_BACKUPS_CONFIG_MODE`        | `declarative`, `mixed` or `page`; see [Editing from the page](/user/editing-from-the-page/) |
 | `X_BACKUPS_TIMEZONE`           | the time zone schedules are read in, the server's own by default |
-| `X_BACKUPS_ADMIN_NAME`         | the admin's user name                                            |
 
 Run the agent on other hosts as described in [Agents](/user/agents/).
 

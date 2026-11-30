@@ -10,6 +10,10 @@ version.
 
 ## Unreleased
 
+### 2026-11-30
+
+- feat!: run X-Backups on X-App's base app
+
 ### 2026-11-29
 
 - ci: raise the function coverage floor to 43%
