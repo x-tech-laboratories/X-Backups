@@ -1,24 +1,17 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { hostname } from "node:os";
-import { fileURLToPath } from "node:url";
-import fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { path_of } from "@x-tech-laboratories/x-app/server/sign_in";
 import { key_fingerprint } from "@x-tech-laboratories/x-app/agent/keys";
-import { AccountError, AccountStore } from "@x-tech-laboratories/x-app/server/account_store";
-import type { ProxySignIn } from "@x-tech-laboratories/x-app/server/account_sign_in";
-import { register_backup_routes, type BackupRoutesOptions } from "@x-tech-laboratories/x-app/server/backup_routes";
-import type { OidcClient } from "@x-tech-laboratories/x-app/server/oidc";
+import { AccountError } from "@x-tech-laboratories/x-app/server/account_store";
 import { register_agent_route } from "@x-tech-laboratories/x-app/server/agents/route";
 import { EventStream } from "@x-tech-laboratories/x-app/server/events";
 import { send_error } from "@x-tech-laboratories/x-app/server/replies";
-import { register_open_cors } from "@x-tech-laboratories/x-app/server/cors";
-import { register_web_folder } from "@x-tech-laboratories/x-app/server/web_folder";
 import { acts_on_whole_repository, repository_actions, scope_of, sees, sees_whole_repository, writers, type Scope, type World } from "./access.ts";
 import type { AgentHub } from "./agents/hub.ts";
-import { adopt_old_accounts, check_grants, grants_of, has_role, register_auth, roles } from "./auth.ts";
+import { grants_of, has_role } from "./auth.ts";
 import { health, repository_health } from "./health.ts";
 import { backup_map, map_entry, map_links } from "./map.ts";
-import { register_mcp } from "./mcp.ts";
 import { metrics_text } from "./metrics.ts";
 import { browser_rows } from "./borg/parsing.ts";
 import { WAITING_FOR_AGENT, type BorgRepository } from "./borg/repository.ts";
@@ -36,27 +29,6 @@ import type { Change, RunRow, Store, VisibleRows } from "./store.ts";
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
-export interface app_options {
-  serve_web: boolean;
-  logger: boolean;
-  password_hash: string;
-  // The name the password hash logs in as; "admin" unless X_BACKUPS_ADMIN_NAME says otherwise.
-  admin_name?: string;
-  oidc?: OidcClient | null;
-  proxy?: ProxySignIn | null;
-  poller: Poller;
-  store: Store;
-  // Where the config comes from; without it the config is the poller's own and read-only.
-  sources?: ConfigSources;
-  // What the map calls this machine, where repositories without a host are; the system's hostname unless set.
-  server_name?: string;
-  // The agents commands run through, reached on /api/agent; the poller's own unless given.
-  agents?: AgentHub;
-  // Starts the tasks; without it /api/tasks is not served.
-  scheduler?: Scheduler;
-  // The state database's backups, served to Settings; without them /api/backups is not served.
-  backups?: BackupRoutesOptions;
-}
 
 interface ActionBody {
   archive?: string;
@@ -83,7 +55,6 @@ interface ListQuery {
   offset?: string;
 }
 
-const web_build_directory = fileURLToPath(new URL("../../dist", import.meta.url));
 
 // How many coming times a schedule's preview lists.
 const preview_count = 3;
@@ -131,16 +102,37 @@ export function retry_action(kind: string): [action_id: string, body: ActionBody
 
 // ── App ──────────────────────────────────────────────────────────────────────
 
-export async function build_app(options: app_options): Promise<FastifyInstance> {
-  const app = fastify({ logger: options.logger });
-  const { poller, store, sources } = options;
-  const agents = options.agents ?? poller.agents;
-
-  const accounts = new AccountStore({
-    database: store.sql, app_name: "X-Backups", roles, check_access: check_grants, token_prefix: "xb",
-    declared: new Map([[options.admin_name ?? "admin", options.password_hash]]),
+// Reaches the parts as they are when it is used, so routes registered before the services start find them then.
+export function lazy<Target extends object>(get: () => Target): Target {
+  return new Proxy({} as Target, {
+    get: (_target, key) => {
+      const target = get();
+      const value: unknown = Reflect.get(target, key);
+      return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+    },
+    has: (_target, key) => Reflect.has(get(), key),
   });
-  adopt_old_accounts(store.sql);
+}
+
+// What the routes reach once the services have started: the store, the poller and its agents, the scheduler, the
+// config's sources and this machine's name on the map.
+export interface BackupsWorld {
+  store: Store;
+  poller: Poller;
+  agents: AgentHub;
+  scheduler: Scheduler;
+  sources: ConfigSources;
+  server_name: string;
+}
+
+// X-Backups' own routes on the base app's server, each reaching the parts the services started; the base signs callers
+// in, serves the page, the change feed, MCP and the backups.
+export async function register_backups_routes(app: FastifyInstance, parts: () => BackupsWorld): Promise<void> {
+  const poller = lazy(() => parts().poller);
+  const store = lazy(() => parts().store);
+  const sources = lazy(() => parts().sources);
+  const agents = lazy(() => parts().agents);
+  const scheduler = lazy(() => parts().scheduler);
 
   // ── Access ───────────────────────────────────────────────────────────────
 
@@ -153,15 +145,8 @@ export async function build_app(options: app_options): Promise<FastifyInstance> 
   // What the viewer sees, or null for everything.
   const scope = (request: FastifyRequest): Scope | null => scope_of(grants_of(request), world());
 
-  // The Android app's page calls from an origin of its own with this device's token; a browser sends no cookie with such a call.
-  await register_open_cors(app, { methods: ["GET", "POST", "PUT", "DELETE"] });
-  await register_auth(app, {
-    accounts, oidc: options.oidc, proxy: options.proxy,
-    sees_target: (request, target_id) => sees(scope(request), { kind: "target", target_id }),
-  });
+  register_repository_guard(app, (request, target_id) => sees(scope(request), { kind: "target", target_id }));
   await register_agent_route(app, agents);
-  const { backups } = options;
-  if (backups !== undefined) await app.register(async (api) => register_backup_routes(api, backups), { prefix: "/api" });
 
   // The targets this viewer sees.
   const watched_by = (request: FastifyRequest): Watched[] => {
@@ -357,7 +342,7 @@ export async function build_app(options: app_options): Promise<FastifyInstance> 
   // Which folders each job backs up and the repositories it writes them to, with each target's health.
   app.get("/api/map", async (request) => {
     const shown = watched_by(request);
-    const server_name = options.server_name ?? hostname();
+    const server_name = parts().server_name;
     const map = backup_map(shown.map(({ config }) => map_entry(config, poller.entities)), server_name);
     return {
       ...map,
@@ -520,9 +505,8 @@ export async function build_app(options: app_options): Promise<FastifyInstance> 
   // Each task the viewer sees, with its schedule, when it is next due, its last run and why it waits; a job's task
   // lists only the targets the viewer sees.
   const visible_tasks = (request: FastifyRequest): TaskView[] => {
-    if (options.scheduler === undefined) return [];
     const shown = scope(request);
-    return options.scheduler.tasks().filter((task) => task_seen(shown, task)).map((task) => task.owner_kind === "repository" ? task : {
+    return scheduler.tasks().filter((task) => task_seen(shown, task)).map((task) => task.owner_kind === "repository" ? task : {
       ...task, targets: task.targets.filter((target) => sees(shown, { kind: "target", target_id: target.target_id })),
     });
   };
@@ -546,8 +530,7 @@ export async function build_app(options: app_options): Promise<FastifyInstance> 
     return { description: describe(expression), time_zone: zone, next };
   });
 
-  if (options.scheduler !== undefined) {
-    const scheduler = options.scheduler;
+  {
 
     // The task the viewer may act on: one they see, and for a repository's task, one whose whole repository they may act on.
     const acting_on = (request: FastifyRequest, reply: FastifyReply, task_id: string): TaskSpec | null => {
@@ -758,7 +741,8 @@ export async function build_app(options: app_options): Promise<FastifyInstance> 
     return reply.code(204).send();
   });
 
-  app.get<{ Querystring: ListQuery }>("/api/events", async (request) => {
+  // Under events/history, since the base's change feed answers at /api/events.
+  app.get<{ Querystring: ListQuery }>("/api/events/history", async (request) => {
     const query = request.query;
     return store.events({
       ...target_filter(query), visible: visible_rows(request), level: query.level,
@@ -770,6 +754,7 @@ export async function build_app(options: app_options): Promise<FastifyInstance> 
 
   // Server-sent events naming what changed, so an open page fetches it at once instead of polling.
   const changes = new EventStream({ hello_event: null, retry_ms: 5000 });
+  // The services pass each change of the store on to this stream once they have started.
   changes.register(app, "/api/stream");
   // A change of a target the viewer does not see is left out, unless it is a repository's own run they see.
   const seen_by = (request: FastifyRequest, change: Change): boolean => {
@@ -778,19 +763,26 @@ export async function build_app(options: app_options): Promise<FastifyInstance> 
       || (change.run_id !== undefined && run_seen(shown, store.run_row(change.run_id)) !== null);
   };
   const announce = (change: Change) => changes.send(JSON.stringify(change), { to: ({ request }) => seen_by(request, change) });
-  store.changes.on("change", announce);
-  app.addHook("onClose", async () => store.changes.off("change", announce));
+  world_changes.push(announce);
 
   // ── Metrics ──────────────────────────────────────────────────────────────
 
   app.get("/metrics", async (request, reply) => reply.type("text/plain; version=0.0.4").send(metrics_text(watched_by(request))));
 
-  await register_mcp(app, Object.keys(actions));
+}
 
-  // In production the server also hands out the built web page.
-  if (options.serve_web) await register_web_folder(app, { folder: web_build_directory, page_cache_control: "no-cache, no-store", when_missing: "skip" });
+// What /api/stream sends each change to, once the routes are registered; the services hand every change of the store here.
+export const world_changes: ((change: Change) => void)[] = [];
 
-  return app;
+// A repository the viewer may not see answers as if it did not exist.
+function register_repository_guard(app: FastifyInstance, sees_target: (request: FastifyRequest, target_id: string) => boolean): void {
+  app.addHook("onRequest", async (request, reply) => {
+    if (request.viewer === null || request.viewer === undefined) return;
+    const repository = /^\/api\/repositories\/([^/]+)/.exec(path_of(request))?.[1];
+    if (repository !== undefined && !sees_target(request, decodeURIComponent(repository))) {
+      return reply.code(404).send({ error: `No repository '${decodeURIComponent(repository)}'.` });
+    }
+  });
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

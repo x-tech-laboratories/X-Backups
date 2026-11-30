@@ -12,7 +12,9 @@ import type { TargetKey } from "./store.ts";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 
-export type Grant = { job: string } | { repository: string };
+export type { Grant } from "../shared/grants.ts";
+import { distinct_grants, type Grant } from "../shared/grants.ts";
+export { distinct_grants };
 
 // A target as access reads it: the entities it is built from, and the sources it backs up.
 export interface AccessTarget extends TargetKey {
@@ -138,12 +140,3 @@ export function grants_from_repository(name: string, targets: TargetKey[]): Gran
 }
 
 // The same grants with duplicates dropped, in their first order.
-export function distinct_grants(grants: Grant[]): Grant[] {
-  const seen = new Set<string>();
-  return grants.filter((grant) => {
-    const key = "job" in grant ? `job\n${grant.job}` : `repository\n${grant.repository}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
