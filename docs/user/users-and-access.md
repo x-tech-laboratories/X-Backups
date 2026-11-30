@@ -4,8 +4,8 @@ sidebar:
   order: 8
 ---
 
-The password hash file signs in as `admin` (`X_BACKUPS_ADMIN_NAME` renames it). That admin adds other users on the
-Users page, each with a role and the jobs they are granted, or everything.
+The password hash file signs in as `admin` (the config's `admin_name` renames it). That admin adds other users under
+Settings → Users, each with a role and the jobs they are granted, or everything.
 
 ## Roles
 
@@ -27,7 +27,7 @@ Users page, each with a role and the jobs they are granted, or everything.
 
 ## Signing in
 
-Signing in, the Account page and the Users page are the X-Libs accounts every X-app shares.
+Signing in, Settings → Your account and Settings → Users are the accounts every X-app shares.
 
 - Unless **Keep me signed in** is ticked, a session ends when the browser closes; ticked, it lasts until it is signed
   out from the Account page or by an admin. Sessions survive a restart of the server.
@@ -47,7 +47,7 @@ Two other ways in, both only for users an admin has added:
 - **OIDC:** set `X_BACKUPS_OIDC_ISSUER`, `X_BACKUPS_OIDC_CLIENT_ID`, `X_BACKUPS_OIDC_CLIENT_SECRET_FILE` and
   `X_BACKUPS_OIDC_REDIRECT_URL` (the public URL of `/api/auth/oidc/callback`). The `preferred_username` claim names
   the user; `X_BACKUPS_OIDC_USERNAME_CLAIM` picks another.
-- **A reverse proxy's header:** `X_BACKUPS_PROXY_USER_HEADER`, believed only from `X_BACKUPS_TRUSTED_PROXIES` (default
-  `127.0.0.1,::1`). The proxy must strip that header from what clients send.
+- **A reverse proxy's header:** the config's `proxy_user_header`, believed only from `trusted_proxies` (default
+  `127.0.0.1` and `::1`). The proxy must strip that header from what clients send.
 
 The NixOS module has the same as `adminName`, `oidc.*` and `proxyLogin.*`.

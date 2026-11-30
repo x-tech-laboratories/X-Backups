@@ -4,12 +4,12 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { AgentHub as XLibsAgentHub, type HubOptions as XLibsHubOptions } from "@x-tech-laboratories/x-libs/server/agents/hub";
+import { AgentHub as XLibsAgentHub, type HubOptions as XLibsHubOptions } from "@x-tech-laboratories/x-app/server/agents/hub";
 
 import { x_backups_app, type HealthSample } from "../../shared/agent_protocol.ts";
 import type { AgentEnrolment, AgentTokens } from "./tokens.ts";
 
-export { close_codes, type Admission, type AgentLogin, type AgentStatus } from "@x-tech-laboratories/x-libs/server/agents/hub";
+export { close_codes, type Admission, type AgentLogin, type AgentStatus } from "@x-tech-laboratories/x-app/server/agents/hub";
 
 export type HubOptions = Omit<XLibsHubOptions<string>, "app" | "tokens">;
 

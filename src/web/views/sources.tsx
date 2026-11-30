@@ -1,10 +1,10 @@
 // Every source: the paths and excludes on one managed host, and the jobs backing them up; and one source's page.
 
-import { Chip } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable } from "@x-tech-laboratories/x-libs/web/react/table";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { Chip } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable } from "@x-tech-laboratories/x-app/web/react/table";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { Fragment } from "react";
 import { api, type SourceRow } from "../api.ts";
 import { can } from "../session.ts";
@@ -18,11 +18,11 @@ export function SourcesView() {
   use_changes((changes) => { if (touches(changes, null, ["config"])) sources.reload(true); });
   return (
     <div className="page">
-      <PageHeading title="Sources" actions={can("admin") && <a className="button" href={link(["settings", "new", "sources"])}>Add source</a>} />
+      <PageHeading title="Sources" actions={can("admin") && <a className="button" href={link(["config", "new", "sources"])}>Add source</a>} />
       <div>
         <Loaded resource={sources} lines={5}>
           {(rows) => rows.length === 0
-            ? <Empty title="No sources yet." hint={can("admin") ? <a href={link(["settings", "new", "sources"])}>Add a source in Settings</a> : "A source names the paths a job backs up on one host; they are declared under services.x-backups.sources."} />
+            ? <Empty title="No sources yet." hint={can("admin") ? <a href={link(["config", "new", "sources"])}>Add a source under Configuration</a> : "A source names the paths a job backs up on one host; they are declared under services.x-backups.sources."} />
             : <DataTable<SourceRow> rows={rows} row_key={(source) => source.name} caption="Sources" columns={[
               { label: "Source", cell: (source) => <a href={link(["sources", source.name])}>{source.name}</a>, sort: (source) => source.name },
               { label: "Host", cell: (source) => <a href={link(["hosts", source.host])}>{source.host}</a>, sort: (source) => source.host },
@@ -75,7 +75,7 @@ export function SourceView({ name }: { name: string }) {
 
 // Where an entity's config lives: its own entry, or the flat repository entry it was expanded from.
 export function config_link(entity: { name: string; expanded_from: string | null }, kind = "sources"): string {
-  return entity.expanded_from === null ? link(["settings", kind, entity.name]) : link(["settings", "repositories", entity.expanded_from]);
+  return entity.expanded_from === null ? link(["config", kind, entity.name]) : link(["config", "repositories", entity.expanded_from]);
 }
 
 export function OriginChip({ entity }: { entity: { source: "declared" | "page"; expanded_from: string | null } }) {

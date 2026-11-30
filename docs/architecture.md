@@ -65,11 +65,18 @@ its name and keeps its name as its target and archive prefix.
 
 ## Source layout
 
+X-Backups runs on X-App's base app. `src/app.ts` is its `define_app`: its name, port, state database and backups, its
+roles and the grants each user holds, and its REST routes as one route table, `borg`, which MCP and OpenAPI reach as
+calls. Its server is the only copy of its data, so nothing syncs, and the desktop and phone apps are portals onto it.
+
 ```
 src/
-  server/            the Fastify server
-    main.ts          wires everything together from the environment and starts listening
-    app.ts           the API routes
+  app.ts             the define_app every part runs from
+  server/            the server on X-App's run_server
+    main.ts          starts run_server with X-Backups' services and routes
+    services.ts      starts the config's sources, the store, the agent hub, the poller and the scheduler
+    routes.ts        the routes X-Backups adds beside the base's, with the rule saying what each needs
+    app.ts           the REST routes themselves
     config.ts        reads and checks entities, expands jobs into targets, defines every config field
     sources.ts       combines the declared file with the page's config.json by config mode
     store.ts         the SQLite store and its migrations
@@ -77,24 +84,23 @@ src/
     scheduler.ts     starts each task when it falls due
     schedule.ts      parses and describes schedules: durations, presets, times of day, cron
     access.ts        what each user sees, from the jobs they are granted
-    auth.ts          roles per route, on the X-Libs accounts
+    auth.ts          the role each route needs
     health.ts        ok, warning or critical per repository, with reasons
     metrics.ts       Prometheus text for /metrics
     map.ts           the backup flow drawn on the Overview
-    mcp.ts           the API as MCP tools at /api/mcp
     timers.ts        reads a host's systemd backup timers
     borg/            one borg repository: commands, output readers, actions, checks
     agents/          the agent hub, per-host tokens
   agent/             the agent each managed host runs
-  shared/            the agent protocol shared by server and agent, and what the portal apps share
-  web/               the React page, built by Vite into dist/
-    daemon.ts        where the page's requests go: its own server, or the portal app's chosen one
+  shared/            the route table, the names it offers, the grants, and the agent protocol
+  web/               the React page on X-App's render_app
+    pages.tsx        the pages in the sidebar, each item's page under its row
+    chrome.tsx       the search, the runs in progress and the stream's state around the pages
     views/           one file per page
-  main/              the desktop app's Electron main process
-  preload/           the desktop page's bridge to the main process
-android/             the Android app's Capacitor project
+  main/, preload/    the desktop app, one call each to X-App's run_desktop and run_preload
+config/              the TypeScript, Vite, Electron, Vitest and electron-builder configs, from X-App's presets
 tests/               one *.test.ts per behaviour, mirroring src/
-nix/                 package.nix, agent-package.nix, borg2.nix, module.nix, agent-module.nix
+nix/                 the flake on X-App's Nix lib, agent-package.nix, borg2.nix, module.nix, agent-module.nix
 ```
 
 ## Config
@@ -204,12 +210,16 @@ staged beside the database and taken in before the store opens on the next start
 
 ## Access and sign-in
 
-Signing in, the Account page, the Users page, second factors, sessions, API tokens, OIDC and reverse-proxy sign-in are
-the shared X-Libs accounts. The declared admin signs in with the hash in `X_BACKUPS_PASSWORD_HASH_FILE`.
+Signing in, Settings → Your account and Users, second factors, sessions, API tokens, OIDC and reverse-proxy sign-in
+are X-App's base app, the accounts kept in `accounts.db` beside the state database. The declared admin signs in with
+the hash in `X_BACKUPS_PASSWORD_HASH_FILE`, as `admin` unless the config's `admin_name` says otherwise. The grants each
+user holds are checked by `check_grants` (`src/shared/grants.ts`) when an admin sets them, and shown and picked under
+Users with X-Backups' own words and editor.
 
 `auth.ts` gives each route the role it needs: `viewer` reads, `operator` also runs actions and reads archive contents,
 `admin` also changes the config, users and tokens. A read-only token makes only GET requests. `/api/health` and
-`/api/agent` are open; `/metrics` takes a token or a session.
+`/api/agent` are open; `/metrics` takes a token or a session. The base decides its own paths: its calls, its change
+feed at `/api/events`, MCP, and the state database's backups under `/api/backups/`, which only an admin reaches.
 
 `access.ts` decides what each user sees from the jobs they are granted. A job's grant shows its targets with their
 runs, events and archives, the sources and repositories it uses and the hosts those are on. A repository no job writes
@@ -221,51 +231,50 @@ grants means everything.
 - `health.ts` turns each repository's state into ok, warning or critical with its reasons, from `max_age`,
   `warn_age` and the check and canary ages. `/api/health` reports the worst and answers 503 when critical.
 - `metrics.ts` writes the repositories' state in Prometheus' text format at `/metrics`.
-- `mcp.ts` offers the API as MCP tools at `/api/mcp`. Each tool runs its route inside the app as the caller, so it
-  sees and may do exactly what the page lets them. Downloads, agent tokens and config editing stay on the page.
+- The route table (`src/shared/backups_api.ts`) offers the API as MCP tools at `/api/mcp` and documents it in
+  `/api/openapi.json`. Each tool runs its route inside the server as the caller, so it sees and may do exactly what
+  the page lets them. Downloads, agent tokens and config editing stay on the page; an admin also gets the base's
+  backup tools.
 
 ## The page
 
-`src/web/main.tsx` draws the sign-in, the X-Libs shell (header, sidebar, search, runs in progress, theme) and routes
-between views by the URL's hash. Each view in `src/web/views/` is one page: Overview (tiles, needs-attention list, the
-backup map, drawn with X-Libs' `FlowMap`), Hosts, Repositories with tabs, an archive page with Changes and Files tabs, Sources, Jobs, Runs,
-Schedules, Events, Settings and Users.
+`src/web/main.tsx` starts X-App's `render_app`, which draws the sign-in or, in a portal, Connections, the shell and
+Settings, and routes between X-Backups' pages by the URL's hash (`src/web/pages.tsx`): Overview (tiles,
+needs-attention list, the backup map, drawn with X-App's `FlowMap`), Hosts, Repositories with tabs, an archive page
+with Changes and Files tabs, Sources, Jobs, Runs, Schedules, Events and Configuration, with the search and the runs in
+progress in the top bar (`src/web/chrome.tsx`). Settings holds the theme, Connections, Users, Your account and the
+state database's backups.
 
-Pages draw with X-Libs' React widgets (tables, dialogs, toasts, charts, layout, states) and Halon's tokens and styles;
-`app.css` holds layout only. One server-sent event stream, `/api/stream`, carries run state and output, poll results
-and config changes; the page refetches after a reconnect and polls only while the stream is down and the tab is
-visible.
+Pages draw with X-App's React widgets and Halon's tokens and styles; `app.css` holds layout only. Each request goes
+through `page().fetch`, the server's own routes on every host. In a browser one server-sent event stream,
+`/api/stream`, carries run state and output, poll results and config changes, each to the viewers who may see it; the
+page refetches after a reconnect and polls only while the stream is down and the tab is visible. The event log is at
+`/api/events/history`, since the base's change feed answers at `/api/events`.
 
 ## Desktop and Android apps
 
-The desktop app (Electron, built by `electron-vite`) and the Android app (Capacitor) draw the same `src/web` page. They
-are portals: X-Backups' server belongs on one host, where it reaches the agents, so neither app runs a server of its
-own. Each keeps a list of servers, like Deluge's connection manager, through X-Libs' `connections`: Settings →
-Connections adds one by its address, name and password, which signs the device in for a token of its own named
-"X-Backups on <host>" (the server's `POST /api/login` with `device`), and removing it gives the token back. The app
-opens on Settings → Connections until a server is chosen, and returns there when the server turns the token away.
-
-- On the desktop, the main process keeps the list and the tokens in `~/.config/x-backups/connections.json`, readable
-  by its user alone, and the page never sees a token. The page's requests and its change stream cross the preload
-  bridge (`electron/fetch` from X-Libs) and the main process sends them to the chosen server with the token, through
-  Chromium so a certificate the user trusted, such as a home server's self-signed one, is accepted.
-- On Android, the page keeps the list in the app's own storage and sends its requests straight to the server with the
-  token. The server allows any origin (`register_open_cors`), since such a request carries no cookie and still needs
-  the token. X-Libs' Android certificate plugin lets the WebView reach a server whose certificate the user trusted.
-- In both, `/api/stream` is read over fetch rather than an EventSource, which cannot send the token, and an archive
-  download is fetched and saved as a file rather than followed as a link. Signing out forgets the server in use.
+The desktop app (Electron) and the Android app (Capacitor) draw the same `src/web` page as X-App's portals
+(`desktop: "portal"`, `phone: "portal"`): X-Backups' server belongs on one host, where it reaches the agents, so
+neither app runs a server of its own. Settings → Connections adds a server by its address, name and password, which
+signs the device in for a token of its own; the app opens there until a server is chosen. Their requests go to the
+chosen server with that token, the desktop's through its main process so the page never sees a token, and they
+refresh on the base's change feed in place of `/api/stream`, which needs a browser's own sign-in. An archive download
+is fetched and saved as a file rather than followed as a link.
 
 ## Packaging
 
 The flake exposes:
 
-- `packages.default`: the server and the built page, via `buildNpmPackage`, its npm packages read from
-  `package-lock.json` by `importNpmLock`, so there is no deps hash to update.
+The flake lives in `nix/`, reached as `github:x-tech-laboratories/X-Backups?dir=nix`.
+
+- `packages.default`: the server and the built page, from X-App's Nix lib, its npm packages read from
+  `package-lock.json`, so there is no deps hash to update.
 - `packages.agent`: the agent alone.
 - `packages.borg2`: the borg 2 beta, as `borg2`, to sit beside borg 1.
 - `nixosModules.default`: the server as a systemd service with `DynamicUser`, a state folder, passphrase files loaded
   as credentials, and hosts, repositories, sources and jobs declared as Nix attributes and written out as the JSON
-  config. With `configMode` declarative, a job naming an undeclared source or repository fails evaluation.
+  config, beside the base app's own keys (the state database, its backups, the admin's name and the proxy sign-in).
+  With `configMode` declarative, a job naming an undeclared source or repository fails evaluation.
   `KillMode=process` keeps the built-in agent's runs going when the server restarts.
 - `nixosModules.agent`: the agent as the system user `x-backups-agent`, with sudo allowed, its state in
   `/var/lib/x-backups-agent` and the system CA bundle trusted through `NODE_EXTRA_CA_CERTS`.
@@ -275,8 +284,10 @@ The flake exposes:
 `tests/` holds one `*.test.ts` per behaviour, run by Vitest. `tests/borg/testing.ts` gives a repository in-memory
 stores and a cycle driver, so it is exercised without a host or a database; `tests/agents/` has a fake agent for the
 server's side and runs the real agent against the hub;
-`tests/app.test.ts` drives the routes with Fastify's `inject`. CI runs build, tests and lint on every push and pull
-request, and the Apps workflow builds the desktop AppImage and Flatpak and the Android APK as the run's artifacts.
+`tests/app.test.ts` drives the routes on X-App's own server with Fastify's `inject` (`tests/helpers/backups_app.ts`),
+and `tests/server_process.test.ts` starts the server as its command does. CI runs X-App's actions: build, tests and
+lint on every push and pull request, and on every push to main the desktop AppImage and Flatpak and the Android APK,
+released as the latest GitHub release.
 
 ## Settled decisions
 

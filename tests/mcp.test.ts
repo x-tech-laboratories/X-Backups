@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AgentHub } from "../src/server/agents/hub.ts";
 import { AgentTokens } from "../src/server/agents/tokens.ts";
-import { build_app } from "../src/server/app.ts";
+import { build_app } from "./helpers/backups_app.ts";
 import { hash_password } from "../src/server/auth.ts";
 import { cmd_result } from "../src/server/borg/types.ts";
 import type { Config } from "../src/server/config.ts";
@@ -53,7 +53,7 @@ beforeEach(async () => {
   store = new Store(":memory:");
   const hub = new AgentHub(new AgentTokens(store), { local: { host: "local", agent: new FakeAgent() } });
   poller = new Poller(CONFIG, store, hub, async () => cmd_result(0, "", ""));
-  app = await build_app({ serve_web: false, logger: false, password_hash: hash_password("correct horse"), poller, store });
+  app = await build_app({ password_hash: hash_password("correct horse"), poller, store });
   admin = await sign_in("admin", "correct horse");
 });
 

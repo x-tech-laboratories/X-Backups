@@ -1,15 +1,15 @@
 // One archive: its numbers against the one before it, what changed since then, and its files to browse and restore.
 
-import { Badge, type Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { SearchBox, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Crumbs, Facts, PageHeading, Section, Stepper, Tabs, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Failure, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, Pager, type Sorting } from "@x-tech-laboratories/x-libs/web/react/table";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { age, count_change, plural, size, size_change, stamp } from "@x-tech-laboratories/x-libs/web/format";
-import { current_route, link, replace_query } from "@x-tech-laboratories/x-libs/web/router";
-import { sorting_from } from "@x-tech-laboratories/x-libs/web/tables";
+import { Badge, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { SearchBox, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Crumbs, Facts, PageHeading, Section, Stepper, Tabs, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Failure, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, Pager, type Sorting } from "@x-tech-laboratories/x-app/web/react/table";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { age, count_change, plural, size, size_change, stamp } from "@x-tech-laboratories/x-app/web/format";
+import { current_route, link, replace_query } from "@x-tech-laboratories/x-app/web/router";
+import { sorting_from } from "@x-tech-laboratories/x-app/web/tables";
 import { Fragment, useState, type MouseEvent } from "react";
 import { run_action, type ActionTarget } from "../actions.tsx";
 import { api, query, repository_path, type Archive, type BrowserRow, type Diff, type DiffChange, type Listing, type RepositoryDetail } from "../api.ts";
@@ -312,12 +312,12 @@ function FilesTab({ base, archive, restore_dir, target }: FilesTabProps) {
       toast(`A ${repository.running_run.kind} is running on ${repository.name}; download once it ends.`, { tone: "warn" });
       return;
     }
-    if (host === "android") {
+    if (host() === "android") {
       toast("The Android app cannot save downloads yet; download from the browser or the desktop app.", { tone: "warn" });
       return;
     }
     // A portal's page has no session with the daemon for a plain link to use, so it fetches the file with the device's token.
-    if (is_portal) {
+    if (is_portal()) {
       await save_from_daemon(anchor.getAttribute("href")!).catch((error: Error) => toast(error.message, { tone: "bad" }));
       return;
     }

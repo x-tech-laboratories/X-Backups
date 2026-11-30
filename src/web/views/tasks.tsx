@@ -1,14 +1,14 @@
 // The tasks of a job or a repository: their schedules in words, when each is next due, its last run and why it waits,
 // with Run now and a switch for an operator.
 
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { Badge, Chip } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Empty } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { age, now_seconds, stamp, until } from "@x-tech-laboratories/x-libs/web/format";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { Badge, Chip } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { age, now_seconds, stamp, until } from "@x-tech-laboratories/x-app/web/format";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { useState } from "react";
 import { api, type TaskView } from "../api.ts";
 import { can } from "../session.ts";

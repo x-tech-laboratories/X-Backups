@@ -50,8 +50,16 @@ let
 
   config_file = json.generate "x-backups.json" (
     {
+      # The base app's own keys: the state database and its backups, where the server kept them, and who signs in how.
+      database = "/var/lib/x-backups/x-backups.sqlite";
+      backups_folder = "/var/lib/x-backups/backups";
+      admin_name = cfg.adminName;
       inherit (cfg) defaults;
       repositories = lib.mapAttrsToList repository_entry cfg.repositories;
+    }
+    // lib.optionalAttrs (cfg.proxyLogin.header != null) {
+      proxy_user_header = cfg.proxyLogin.header;
+      trusted_proxies = cfg.proxyLogin.trustedProxies;
     }
     // entity_lists
   );
@@ -437,13 +445,14 @@ in
       ++ lib.optional needs_borg2 self.packages.${pkgs.stdenv.hostPlatform.system}.borg2;
 
       environment = {
-        HOST = cfg.host;
-        PORT = toString cfg.port;
+        X_BACKUPS_HOST = cfg.host;
+        X_BACKUPS_PORT = toString cfg.port;
         X_BACKUPS_CONFIG = toString config_file;
         X_BACKUPS_PASSWORD_HASH_FILE = "${credentials_directory}/password-hash";
         X_BACKUPS_STATE_DIR = "/var/lib/x-backups";
         X_BACKUPS_CONFIG_MODE = cfg.configMode;
-        X_BACKUPS_ADMIN_NAME = cfg.adminName;
+        # Nothing on this machine declares X-Backups' settings beside its config.
+        X_BACKUPS_DECLARED_FILE = "";
       }
       // lib.optionalAttrs (cfg.oidc.issuer != null) {
         X_BACKUPS_OIDC_ISSUER = cfg.oidc.issuer;
@@ -453,10 +462,7 @@ in
         X_BACKUPS_OIDC_LABEL = cfg.oidc.label;
         X_BACKUPS_OIDC_USERNAME_CLAIM = cfg.oidc.usernameClaim;
       }
-      // lib.optionalAttrs (cfg.proxyLogin.header != null) {
-        X_BACKUPS_PROXY_USER_HEADER = cfg.proxyLogin.header;
-        X_BACKUPS_TRUSTED_PROXIES = lib.concatStringsSep "," cfg.proxyLogin.trustedProxies;
-      };
+      ;
 
       serviceConfig = {
         ExecStart = lib.getExe cfg.package;

@@ -1,9 +1,9 @@
 // Adds a repository from the page, when the config mode lets the page manage repositories.
 
-import { Crumbs } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { Crumbs } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { useRef, useState } from "react";
 import { api, ApiError, type ConfigInfo } from "../api.ts";
 import { ConfigForm, type ConfigFormHandle } from "./config_form.tsx";

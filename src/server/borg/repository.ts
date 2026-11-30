@@ -13,7 +13,7 @@ import {
   CHECK_KINDS, TRACKED_CHECKS, canary_verdict, check_run_kind, check_unit_script, covered_by_check_run,
   merge_unit, observed_unit, parse_check_units, type CheckState,
 } from "./checks.ts";
-import { format_age, format_duration, parse_duration } from "@x-tech-laboratories/x-libs/durations";
+import { format_age, format_duration, parse_duration } from "@x-tech-laboratories/x-app/durations";
 import {
   LIST_FORMAT, PRUNE_LINE, RepoView, children_filter, decode_json, diff_line, format_size, is_object, parse_diff,
   parse_listing, parse_size, split_run_output, type ArchiveEntry, type DiffChange, type ListingEntry,

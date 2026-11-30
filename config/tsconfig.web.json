@@ -1,0 +1,15 @@
+{
+  "extends": [
+    "./tsconfig.base.json",
+    "@x-tech-laboratories/x-app/config/tsconfig/web.json"
+  ],
+  "include": [
+    "../src/web",
+    "../src/shared",
+    "../src/app.ts"
+  ],
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.web.tsbuildinfo",
+    "noUncheckedIndexedAccess": false
+  }
+}

@@ -1,6 +1,6 @@
 // The shapes the server answers with, and one fetch helper that notices when a login is needed.
 
-import { LoginNeeded } from "@x-tech-laboratories/x-libs/web/states";
+import { LoginNeeded } from "@x-tech-laboratories/x-app/web/states";
 import { daemon_fetch } from "./daemon.ts";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
@@ -401,7 +401,7 @@ export interface Change {
 
 // ── Requests ─────────────────────────────────────────────────────────────────
 
-export { LoginNeeded } from "@x-tech-laboratories/x-libs/web/states";
+export { LoginNeeded } from "@x-tech-laboratories/x-app/web/states";
 
 // A refused request, naming the config field at fault when the server gave one.
 export class ApiError extends Error {

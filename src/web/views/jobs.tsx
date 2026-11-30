@@ -1,13 +1,13 @@
 // Every job with its status rolled up from its targets, and one job's page: its sources and repositories, a target per
 // host and repository with its freshness, its tasks and its runs.
 
-import { Badge, StateBadge, type Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable } from "@x-tech-laboratories/x-libs/web/react/table";
-import { Age } from "@x-tech-laboratories/x-libs/web/react/time";
-import { age, duration, size, stamp, until } from "@x-tech-laboratories/x-libs/web/format";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { Badge, StateBadge, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable } from "@x-tech-laboratories/x-app/web/react/table";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
+import { age, duration, size, stamp, until } from "@x-tech-laboratories/x-app/web/format";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { overdue } from "../attention.ts";
 import { api, query, type JobRow, type Level, type RepositorySummary, type Run, type SourceRow } from "../api.ts";
 import { can } from "../session.ts";
@@ -25,11 +25,11 @@ export function JobsView() {
   use_changes((changes) => { if (touches(changes, null, ["repository", "run", "tasks", "config"])) jobs.reload(true); });
   return (
     <div className="page">
-      <PageHeading title="Jobs" actions={can("admin") && <a className="button" href={link(["settings", "new", "jobs"])}>Add job</a>} />
+      <PageHeading title="Jobs" actions={can("admin") && <a className="button" href={link(["config", "new", "jobs"])}>Add job</a>} />
       <div>
         <Loaded resource={jobs} lines={5}>
           {(rows) => rows.length === 0
-            ? <Empty title="No jobs yet." hint={can("admin") ? <a href={link(["settings", "new", "jobs"])}>Add a job in Settings</a> : "A job backs sources up to repositories; jobs are declared under services.x-backups.jobs."} />
+            ? <Empty title="No jobs yet." hint={can("admin") ? <a href={link(["config", "new", "jobs"])}>Add a job under Configuration</a> : "A job backs sources up to repositories; jobs are declared under services.x-backups.jobs."} />
             : <DataTable<JobRow> rows={rows} row_key={(job) => job.name} caption="Jobs" columns={[
               { label: "Job", cell: (job) => <a href={link(["jobs", job.name])}>{job.name}</a>, sort: (job) => job.name },
               { label: "Status", cell: (job) => <HealthBadge level={job.level} />, sort: (job) => job.level === null ? 3 : level_rank[job.level] },

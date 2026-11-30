@@ -1,9 +1,9 @@
 // Runs a repository's actions from any page: what each does, how it is confirmed, and how its outcome is shown.
 
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { confirm_dialog, Dialog, open_dialog, text_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { confirm_dialog, Dialog, open_dialog, text_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { useState } from "react";
 import { api, query, repository_path, type Action, type Run, type Outcome } from "./api.ts";
 

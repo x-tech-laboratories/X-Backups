@@ -1,11 +1,11 @@
 // The Overview's map of the backup flow in three columns: each host's folders on the left, the jobs that back them up in
 // the middle, and the repositories they write to on the right, under the hosts that store them; every box opens its page.
 
-import { age } from "@x-tech-laboratories/x-libs/web/format";
-import { FlowMap, FlowMapZoom, use_flow_map, type FlowColumn, type FlowGroup, type FlowLink, type FlowTone } from "@x-tech-laboratories/x-libs/web/react/flow_map";
-import { Section } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { link } from "@x-tech-laboratories/x-libs/web/router";
+import { age } from "@x-tech-laboratories/x-app/web/format";
+import { FlowMap, FlowMapZoom, use_flow_map, type FlowColumn, type FlowGroup, type FlowLink, type FlowTone } from "@x-tech-laboratories/x-app/web/react/flow_map";
+import { Section } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { api, type BackupMap, type MapTarget } from "../api.ts";
 import { use_changes } from "../ui.tsx";
 import { touches } from "./shared.tsx";

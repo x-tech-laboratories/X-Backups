@@ -1,12 +1,24 @@
 {
+  "database": "state/x-backups.sqlite",
+  "backups_folder": "state/backups",
   "defaults": {
     "interval": "1h",
     "max_age": "1d"
   },
   "hosts": [
-    { "name": "fileserver", "address": "fileserver.example.org", "require_sudo": true },
-    { "name": "storage", "kind": "storage-only", "address": "storage.example.org" },
-    { "name": "server" }
+    {
+      "name": "fileserver",
+      "address": "fileserver.example.org",
+      "require_sudo": true
+    },
+    {
+      "name": "storage",
+      "kind": "storage-only",
+      "address": "storage.example.org"
+    },
+    {
+      "name": "server"
+    }
   ],
   "repositories": [
     {
@@ -14,9 +26,18 @@
       "host": "storage",
       "repo": "ssh://borg@storage.example.org/./fileserver",
       "passphrase_file": "/run/secrets/borg-offsite",
-      "check_units": ["borgmatic-check.service"],
-      "check_kinds": { "repository": "30d" },
-      "tasks": { "compact": { "schedule": "weekly sun 05:00", "after": "backup" } }
+      "check_units": [
+        "borgmatic-check.service"
+      ],
+      "check_kinds": {
+        "repository": "30d"
+      },
+      "tasks": {
+        "compact": {
+          "schedule": "weekly sun 05:00",
+          "after": "backup"
+        }
+      }
     },
     {
       "name": "local",
@@ -27,12 +48,38 @@
     }
   ],
   "sources": [
-    { "name": "fileserver-data", "host": "fileserver", "source_paths": ["/srv/data", "/etc"], "exclude": ["*.tmp"] }
+    {
+      "name": "fileserver-data",
+      "host": "fileserver",
+      "source_paths": [
+        "/srv/data",
+        "/etc"
+      ],
+      "exclude": [
+        "*.tmp"
+      ]
+    }
   ],
   "jobs": [
     {
-      "name": "nightly", "sources": ["fileserver-data"], "repositories": ["offsite"], "keep_daily": 7, "keep_weekly": 4,
-      "tasks": { "backup": "daily 02:00", "prune": { "after": "backup" }, "check": { "schedule": "weekly sun 04:00" } }
+      "name": "nightly",
+      "sources": [
+        "fileserver-data"
+      ],
+      "repositories": [
+        "offsite"
+      ],
+      "keep_daily": 7,
+      "keep_weekly": 4,
+      "tasks": {
+        "backup": "daily 02:00",
+        "prune": {
+          "after": "backup"
+        },
+        "check": {
+          "schedule": "weekly sun 04:00"
+        }
+      }
     }
   ]
 }

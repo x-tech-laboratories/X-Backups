@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { AgentHub } from "../src/server/agents/hub.ts";
 import { AgentTokens } from "../src/server/agents/tokens.ts";
-import { build_app } from "../src/server/app.ts";
+import { build_app } from "./helpers/backups_app.ts";
 import type { Grant } from "../src/server/access.ts";
 import { hash_password } from "../src/server/auth.ts";
 import { cmd_result } from "../src/server/borg/types.ts";
@@ -11,7 +11,7 @@ import { parse_config, type Config } from "../src/server/config.ts";
 import { Poller } from "../src/server/poller.ts";
 import { Scheduler } from "../src/server/scheduler.ts";
 import { Store } from "../src/server/store.ts";
-import { code_at } from "@x-tech-laboratories/x-libs/server/totp";
+import { code_at } from "@x-tech-laboratories/x-app/server/totp";
 import { FakeAgent } from "./agents/fake_agent.ts";
 
 const LIST = JSON.stringify({ archives: [{ name: "a1", time: "2026-10-01T10:00:00" }] });
@@ -36,7 +36,7 @@ beforeEach(async () => {
   store = new Store(":memory:");
   poller = new Poller(CONFIG, store, agent_hub(store), async (_host, command) => cmd_result(0, command.includes("list") ? LIST : "", ""));
   app = await build_app({
-    serve_web: false, logger: false, password_hash: hash_password("declared admin pass"), poller, store,
+    password_hash: hash_password("declared admin pass"), poller, store,
     proxy: { header: "x-remote-user", trusted: new Set(["127.0.0.1"]) },
   });
 });
@@ -88,7 +88,7 @@ describe("roles", () => {
     expect((await call("POST", "/api/config/hosts", operator, { name: "thor" })).statusCode).toBe(403);
     expect((await call("DELETE", "/api/config/hosts/thor", operator)).statusCode).toBe(403);
     expect((await call("DELETE", "/api/hosts/local/token", operator)).statusCode).toBe(403);
-    const events = (await call("GET", "/api/events?repository=odin", operator)).json();
+    const events = (await call("GET", "/api/events/history?repository=odin", operator)).json();
     expect(events.some((event: { message: string }) => event.message === "otto asked for run backup")).toBe(true);
   });
 
@@ -123,7 +123,7 @@ async function rebuild(config: Config, with_scheduler = false): Promise<void> {
   await app.close();
   poller = new Poller(config, store, agent_hub(store), async (_host, command) => cmd_result(0, command.includes("list") ? LIST : "", ""));
   const scheduler = with_scheduler ? new Scheduler(poller, store, { time_zone: "UTC", jitter_in_seconds: 0 }) : undefined;
-  app = await build_app({ serve_web: false, logger: false, password_hash: hash_password("declared admin pass"), poller, store, scheduler });
+  app = await build_app({ password_hash: hash_password("declared admin pass"), poller, store, scheduler });
 }
 
 const ids = (response: { json: () => unknown }) => (response.json() as { id?: string; name?: string }[]).map((item) => item.id ?? item.name);
@@ -139,7 +139,7 @@ describe("job access", () => {
     expect((await call("GET", "/api/repositories/thor", limited)).statusCode).toBe(404);
     expect((await call("POST", "/api/repositories/thor/actions/run_backup", limited)).statusCode).toBe(404);
     expect((await call("GET", "/api/runs", limited)).json()).toEqual([]);
-    expect((await call("GET", "/api/events", limited)).json().every((event: { target_id: string }) => event.target_id === "odin")).toBe(true);
+    expect((await call("GET", "/api/events/history", limited)).json().every((event: { target_id: string }) => event.target_id === "odin")).toBe(true);
     const [run] = (await call("GET", "/api/runs", admin)).json();
     expect((await call("GET", `/api/runs/${run.id}`, limited)).statusCode).toBe(404);
   });
@@ -160,7 +160,7 @@ describe("job access", () => {
     const runs = (await call("GET", "/api/runs", vic)).json();
     expect(runs.map((run: { kind: string }) => run.kind)).toEqual(["compact"]);
     expect((await call("GET", `/api/runs/${runs[0].id}`, vic)).statusCode).toBe(200);
-    expect((await call("GET", "/api/events", vic)).json().every((event: { target_id: string }) => event.target_id === "nightly:odin:vault")).toBe(true);
+    expect((await call("GET", "/api/events/history", vic)).json().every((event: { target_id: string }) => event.target_id === "nightly:odin:vault")).toBe(true);
   });
 
   it("lets only an admin or a user seeing every job writing there act on the whole repository", async () => {
@@ -230,21 +230,6 @@ describe("job access", () => {
     expect(ids(await call("GET", "/api/hosts", wes))).toEqual(["thor"]);
     expect((await call("GET", "/api/repositories/media", wes)).json().actions.map((action: { action_id: string }) => action.action_id)).toContain("compact_repo");
     expect((await call("POST", "/api/repositories/media/actions/compact_repo", wes)).json().success).toBe(true);
-  });
-
-  it("carries a user's older grant on a repository over to the jobs writing there", async () => {
-    await rebuild(parse_config(SHARED, "test.json"));
-    // A database from before both the job grants and the X-Libs accounts.
-    store.run(`CREATE TABLE users (name TEXT PRIMARY KEY, role TEXT NOT NULL, password_hash TEXT, totp_secret TEXT, totp_pending TEXT,
-      totp_last_step INTEGER, recovery_codes TEXT, created_epoch INTEGER NOT NULL, repositories TEXT)`);
-    store.run("INSERT INTO users (name, role, password_hash, created_epoch, repositories) VALUES ('old', 'viewer', ?, 0, ?)",
-      hash_password("old long password"), JSON.stringify(["vault"]));
-    await rebuild(parse_config(SHARED, "test.json"));
-    const old = await login("old", "old long password");
-
-    expect((await call("GET", "/api/users", await login("admin", "declared admin pass"))).json().find((user: { name: string }) => user.name === "old").access)
-      .toEqual([{ job: "nightly" }, { job: "mail" }]);
-    expect(ids(await call("GET", "/api/repositories", old))).toEqual(["nightly:odin:vault", "mail:thor:vault"]);
   });
 });
 

@@ -7,10 +7,10 @@ import { Writable } from "node:stream";
 import { finished } from "node:stream/promises";
 import fastify, { type FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { encode_message } from "@x-tech-laboratories/x-libs/agent/protocol";
-import { admission_refused } from "@x-tech-laboratories/x-libs/server/agents/hub";
-import { LocalAgent } from "@x-tech-laboratories/x-libs/server/agents/local";
-import { register_agent_route } from "@x-tech-laboratories/x-libs/server/agents/route";
+import { encode_message } from "@x-tech-laboratories/x-app/agent/protocol";
+import { admission_refused } from "@x-tech-laboratories/x-app/server/agents/hub";
+import { LocalAgent } from "@x-tech-laboratories/x-app/server/agents/local";
+import { register_agent_route } from "@x-tech-laboratories/x-app/server/agents/route";
 import { command_runner, start_agent, type RunningAgent } from "../../src/agent/agent.ts";
 import { key_host_header, x_backups_app } from "../../src/shared/agent_protocol.ts";
 import { AgentHub, close_codes } from "../../src/server/agents/hub.ts";
@@ -228,7 +228,8 @@ describe("agent hub", () => {
   });
 
   it("refuses a token nobody was issued, and hangs up on a revoked one", async () => {
-    const socket = new WebSocket(url, { headers: { authorization: "Bearer xba_wrong" } });
+    // Node's WebSocket takes headers, which the DOM's type leaves out.
+    const socket = new WebSocket(url, { headers: { authorization: "Bearer xba_wrong" } } as unknown as string[]);
     let opened = false;
     socket.addEventListener("open", () => (opened = true));
     socket.addEventListener("error", () => {});
@@ -245,7 +246,7 @@ describe("agent hub", () => {
 
   it("hangs up on an agent speaking another protocol version", async () => {
     const token = hub.issue_token("thor");
-    const socket = new WebSocket(url, { headers: { authorization: `Bearer ${token}` } });
+    const socket = new WebSocket(url, { headers: { authorization: `Bearer ${token}` } } as unknown as string[]);
     socket.addEventListener("open", () => {
       socket.send(encode_message({ type: "hello", protocol: x_backups_app.protocol_version + 1, host: "thor", agent_version: "9", runs: [] }, x_backups_app));
     });

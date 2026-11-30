@@ -1,18 +1,18 @@
 // One target of a repository: its header and actions, then tabs for its overview (with the jobs writing to the repository,
 // its other targets and its own tasks), archives, runs, sources, schedule, events and config.
 
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { Badge, Chip, Verdict } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { SearchBox, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Crumbs, Facts, PageHeading, Section, Tabs, Toolbar, type Fact } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, Skeleton, use_resource, type Resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { DataTable, Pager, type Sorting } from "@x-tech-laboratories/x-libs/web/react/table";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { Age } from "@x-tech-laboratories/x-libs/web/react/time";
-import { age, duration, now_seconds, size, stamp } from "@x-tech-laboratories/x-libs/web/format";
-import { current_route, link, replace_query } from "@x-tech-laboratories/x-libs/web/router";
-import { sorting_from } from "@x-tech-laboratories/x-libs/web/tables";
+import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
+import { Badge, Chip, Verdict } from "@x-tech-laboratories/x-app/web/react/badges";
+import { SearchBox, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Crumbs, Facts, PageHeading, Section, Tabs, Toolbar, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, Skeleton, use_resource, type Resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { DataTable, Pager, type Sorting } from "@x-tech-laboratories/x-app/web/react/table";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
+import { age, duration, now_seconds, size, stamp } from "@x-tech-laboratories/x-app/web/format";
+import { current_route, link, replace_query } from "@x-tech-laboratories/x-app/web/router";
+import { sorting_from } from "@x-tech-laboratories/x-app/web/tables";
 import { Fragment, useEffect, useRef, useState, type FunctionComponent } from "react";
 import { action_descriptions, run_action, start_action, type ActionTarget } from "../actions.tsx";
 import { overdue, repository_reasons } from "../attention.ts";
@@ -20,7 +20,7 @@ import {
   api, ApiError, query, repository_path, send, type Action, type Archive, type ConfigInfo, type DownloadRecord, type EventRow, type History, type Run,
   type RepositoryConfig, type RepositoryDetail, type RepositorySummary, type TaskView, type TimerRow,
 } from "../api.ts";
-import { BarChart, LineChart, Strip } from "@x-tech-laboratories/x-libs/web/react/charts";
+import { BarChart, LineChart, Strip } from "@x-tech-laboratories/x-app/web/react/charts";
 import { can } from "../session.ts";
 import { StatusBadge, use_changes } from "../ui.tsx";
 import { ConfigForm, ConfigReadOnly, ConfigTools, load_key, type ConfigFormHandle } from "./config_form.tsx";
@@ -536,7 +536,7 @@ function ScheduleTab({ repository, refreshes, refresh }: TabProps) {
 function EventsTab({ id, refreshes }: TabProps) {
   const [level, set_level] = useState(() => current_route().query.get("level") ?? "");
   const [page, set_page] = useState(() => Number(current_route().query.get("page") ?? 1));
-  const events = use_resource(() => api<EventRow[]>(`/api/events${query({ target: id, level, limit: page_size + 1, offset: (page - 1) * page_size })}`), [id, level, page]);
+  const events = use_resource(() => api<EventRow[]>(`/api/events/history${query({ target: id, level, limit: page_size + 1, offset: (page - 1) * page_size })}`), [id, level, page]);
   use_refreshes(events, refreshes);
 
   return (
@@ -589,7 +589,7 @@ function ConfigLocked({ config }: { config: RepositoryConfig }) {
       {config.source === "declared"
         ? <><strong>Declared in the Nix configuration.</strong> Change it there, under services.x-backups.repositories or the job, sources and host it is built from, and switch the system to apply it.</>
         : config.config_mode !== "declarative"
-          ? <><strong>Built from a job.</strong> This target is built from its job, sources, host and repository, so change those in <a href={link(["settings"])}>Settings</a>.</>
+          ? <><strong>Built from a job.</strong> This target is built from its job, sources, host and repository, so change those under <a href={link(["config"])}>Configuration</a>.</>
           : <><strong>Added from this page,</strong> but the config is declarative now, so the page shows it read-only.</>}
     </div>
     <ConfigTools fields={config.fields} />

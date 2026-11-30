@@ -1,12 +1,13 @@
-// Who may sign in, on the X-Libs account pages: what each role may do, and which jobs a user is granted.
+// Who may sign in, under the base app's Settings → Users: what each role may do, and which jobs a user is granted.
 
-import { AccountView as SharedAccountView, UsersView as SharedUsersView, type AccessWords } from "@x-tech-laboratories/x-libs/web/react/accounts";
-import { use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
+import type { AccessWords } from "@x-tech-laboratories/x-app/web/react/accounts";
+import { use_resource } from "@x-tech-laboratories/x-app/web/react/states";
 import { type ChangeEvent } from "react";
 import { api, type RepositorySummary } from "../api.ts";
-import { accounts, load_me, me, type Grant } from "../session.ts";
+import type { Grant } from "../session.ts";
 
-const words: AccessWords = {
+// What each role may do and how a user's grants read, for the base app's Users section.
+export const words: AccessWords = {
   role_text: {
     viewer: "Sees the jobs it is granted; changes nothing.",
     operator: "Also runs actions, restores and downloads, and reads archive contents.",
@@ -14,16 +15,6 @@ const words: AccessWords = {
   },
   access_text: (access) => grants_text(access as Grant[] | null),
 };
-
-// ── Pages ────────────────────────────────────────────────────────────────────
-
-export function UsersView() {
-  return <SharedUsersView client={accounts} me={me()!} access_editor={GrantsEditor} {...words} />;
-}
-
-export function AccountView() {
-  return <SharedAccountView client={accounts} on_change={() => void load_me()} {...words} />;
-}
 
 // ── Grants ───────────────────────────────────────────────────────────────────
 
@@ -57,7 +48,7 @@ function grants_text(grants: Grant[] | null): string {
 }
 
 // Picks everything, or the jobs and repositories a user sees.
-function GrantsEditor({ value, on_change }: { value: unknown; on_change: (value: unknown) => void }) {
+export function GrantsEditor({ value, on_change }: { value: unknown; on_change: (value: unknown) => void }) {
   const grantable = use_resource(async () => grantable_of(await api<RepositorySummary[]>("/api/repositories").catch(() => [])), []);
   const choices = grantable.data ?? { jobs: [], repositories: [] };
   const held = (value ?? []) as Grant[];
