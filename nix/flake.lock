@@ -37,7 +37,8 @@
     "root": {
       "inputs": {
         "flake-utils": "flake-utils",
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "x-app": "x-app"
       }
     },
     "systems": {
@@ -52,6 +53,21 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "x-app": {
+      "locked": {
+        "lastModified": 1796132945,
+        "narHash": "sha256-kLqKQbbfOkjR27cFFxcBusVguKUmWLEa2daS+IgSLtM=",
+        "owner": "x-tech-laboratories",
+        "repo": "X-App",
+        "rev": "948ab480e4180be58a7d362c83aca5b9440a6ef5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "x-tech-laboratories",
+        "repo": "X-App",
         "type": "github"
       }
     }
