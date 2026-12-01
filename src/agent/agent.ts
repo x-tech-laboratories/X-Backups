@@ -3,13 +3,13 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { start_agent as start_x_libs_agent, type AgentConfig as XLibsAgentConfig, type RunningAgent as XLibsRunningAgent } from "@x-tech-laboratories/x-app/agent/client";
-import { shell_runner } from "@x-tech-laboratories/x-app/agent/tasks";
+import { start_agent as start_x_libs_agent, type AgentConfig as XLibsAgentConfig, type RunningAgent as XLibsRunningAgent } from "@x-tech-laboratories/x-app-agent/client";
+import { shell_runner } from "@x-tech-laboratories/x-app-agent/tasks";
 
 import { x_backups_app } from "../shared/agent_protocol.ts";
 import { read_health } from "./health.ts";
 
-export { AgentConfigError, check_url } from "@x-tech-laboratories/x-app/agent/client";
+export { AgentConfigError, check_url } from "@x-tech-laboratories/x-app-agent/client";
 
 // ── Agent ────────────────────────────────────────────────────────────────────
 
