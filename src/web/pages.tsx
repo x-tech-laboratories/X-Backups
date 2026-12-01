@@ -7,12 +7,14 @@ import type { AppPage, AppPages } from "@x-tech-laboratories/x-app/app/web/app_p
 
 import { app } from "../app.ts";
 import { use_chrome } from "./chrome.tsx";
+import { data_sources } from "./dashboard_sources.ts";
+import { default_dashboard } from "./default_dashboard.ts";
 import { ArchiveView } from "./views/archive.tsx";
 import { entity_title, EntityView } from "./views/entity_config.tsx";
 import { HostsView, HostView } from "./views/hosts.tsx";
 import { JobsView, JobView } from "./views/jobs.tsx";
 import { NewRepositoryView } from "./views/new_repository.tsx";
-import { OverviewView } from "./views/overview.tsx";
+import { ready_cards } from "./views/overview.tsx";
 import { ConfigView, EventsView, SchedulesView } from "./views/pages.tsx";
 import { RepositoriesView } from "./views/repositories.tsx";
 import { RepositoryView } from "./views/repository.tsx";
@@ -47,7 +49,8 @@ function JobsPage({ parts }: { parts: string[] }) {
 }
 
 export const pages: AppPage[] = [
-  { id: "overview", label: "Overview", view: () => <OverviewView /> },
+  // The Overview is the dashboards each person arranges from the cards and data sets it offers.
+  { id: "overview", label: "Overview", view: () => null, dashboard: { data_sources, ready_cards, initial: default_dashboard, place: "only" } },
   { id: "hosts", label: "Hosts", view: ([name]) => (name ? <HostView name={name} /> : <HostsView />), title: ([name]) => name ?? null },
   {
     id: "repositories", label: "Repositories", view: (parts) => <RepositoryPage parts={parts} />,

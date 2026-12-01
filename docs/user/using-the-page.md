@@ -11,14 +11,33 @@ so and refreshes every 15 seconds until it is back.
 
 ## Overview
 
+The Overview is a set of dashboards you arrange yourself, kept with your account. It starts with one called Overview,
+and its menu (⋮) adds, renames, copies, resets and removes dashboards. **Arrange** moves and resizes the cards and
+adds new ones; a card's own menu edits or removes it.
+
+The Overview dashboard starts with:
+
 - Tiles that open filtered views, such as the failing targets.
 - A needs-attention list, one reason per line, such as "last backup 3 d ago, limit 1 d", with hosts whose agent is
   away and tasks that wait.
-- Runs by outcome over the last 24 hours and 7 days, the runs going now, and the next task and timer runs.
-- Total stored over time, and each repository's storage bar.
-- **The map** draws the backup flow in three columns: each host's folders, the jobs backing them up, and the
+- Run outcomes over the last 7 days and runs per day, by outcome.
+- **The map**, drawing the backup flow in three columns: each host's folders, the jobs backing them up, and the
   repositories they write to under the hosts storing them. Lines take their target's health, and hovering a box
   lights everything upstream and downstream of it, such as a folder's jobs and the repositories they write to.
+- The time since each target's last backup and each repository's storage bar.
+- Runs and archives over the last 24 hours or 7 days, each host's health, the runs going now, the next task and
+  timer runs, the total stored over time, and every target's card.
+
+A chart card counts, sums or averages the rows of one data set, filtered, grouped, split and drawn as a number, bars,
+a line, a donut, meters, a treemap or a table:
+
+| Data set | Its rows |
+| --- | --- |
+| Repositories | each target now: health, backup state, checks, canary, time since its last backup, archives, stored and original size, quota and disk used |
+| Runs | each run: target, host, job, kind, task, outcome, when it started and how long it took |
+| Hosts | each host now: kind, agent, sources, repositories, load, memory and disk used |
+| Host readings | each host's load, memory and disk, read every five minutes |
+| Repository polls | each repository's stored and original size and archive count at each poll |
 
 ## Hosts
 

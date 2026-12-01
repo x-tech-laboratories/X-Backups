@@ -10,6 +10,10 @@ version.
 
 ## Unreleased
 
+### 2026-12-01
+
+- feat(overview): make the Overview dashboards each person arranges, with chart cards over repositories, runs, hosts and their history, on X-App 0.133.0
+
 ### 2026-11-30
 
 - feat!: run X-Backups on X-App's base app

@@ -3,7 +3,6 @@
 
 import { age } from "@x-tech-laboratories/x-app/web/format";
 import { FlowMap, FlowMapZoom, use_flow_map, type FlowColumn, type FlowGroup, type FlowLink, type FlowTone } from "@x-tech-laboratories/x-app/web/react/flow_map";
-import { Section } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
 import { link } from "@x-tech-laboratories/x-app/web/router";
 import { api, type BackupMap, type MapTarget } from "../api.ts";
@@ -112,24 +111,24 @@ function keeps(retention: Record<string, number | string>): string {
   }).join(" ");
 }
 
-// ── Section ──────────────────────────────────────────────────────────────────
+// ── Card ─────────────────────────────────────────────────────────────────────
 
-export function MapSection() {
+// Which folders each job backs up and the repositories it writes them to, as a dashboard card with its zoom above.
+export function MapCard() {
   const map = use_resource(() => api<BackupMap>("/api/map"), []);
   use_changes((changes) => { if (touches(changes, null, ["repository", "run", "config"])) map.reload(true); });
   const handle = use_flow_map();
 
   return (
-    <Section title="What is backed up where" tools={<FlowMapZoom handle={handle} />}>
-      <div>
-        <Loaded resource={map} lines={6}>
-          {(answer) => {
-            if (answer.targets.length === 0) return <Empty title="No repositories yet." hint="Repositories appear here once they are configured." />;
-            const { columns, links } = backup_flow(answer);
-            return <FlowMap label="Which folders each job backs up, and the repositories it writes them to" columns={columns} links={links} handle={handle} legend={["ok", "warning", "critical", "running"]} />;
-          }}
-        </Loaded>
-      </div>
-    </Section>
+    <>
+      <FlowMapZoom handle={handle} />
+      <Loaded resource={map} lines={6}>
+        {(answer) => {
+          if (answer.targets.length === 0) return <Empty title="No repositories yet." hint="Repositories appear here once they are configured." />;
+          const { columns, links } = backup_flow(answer);
+          return <FlowMap label="Which folders each job backs up, and the repositories it writes them to" columns={columns} links={links} handle={handle} legend={["ok", "warning", "critical", "running"]} />;
+        }}
+      </Loaded>
+    </>
   );
 }
