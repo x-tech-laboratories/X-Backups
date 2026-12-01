@@ -12,6 +12,7 @@ version.
 
 ### 2026-12-01
 
+- test: raise the coverage floor to what the dashboard tests reach
 - feat(overview): make the Overview dashboards each person arranges, with chart cards over repositories, runs, hosts and their history, on X-App 0.133.0
 
 ### 2026-11-30
