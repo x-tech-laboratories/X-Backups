@@ -25,10 +25,16 @@ describe("the pages", () => {
     expect(view_name("sources", ["home"])).toBe("SourceView");
     expect(view_name("runs", [])).toBe("RunsView");
     expect(view_name("runs", ["12"])).toBe("RunView");
-    expect(view_name("overview", [])).toBe("OverviewView");
     expect(view_name("schedules", [])).toBe("SchedulesView");
     expect(view_name("events", [])).toBe("EventsView");
     expect(view_name("new-repository", [])).toBe("NewRepositoryView");
+  });
+
+  it("give the Overview to the dashboards each person arranges, starting from its own", () => {
+    const { dashboard } = page_of("overview");
+    expect(dashboard?.place).toBe("only");
+    expect(dashboard?.initial?.().name).toBe("Overview");
+    expect(dashboard?.ready_cards?.map((kind) => kind.name)).toContain("attention");
   });
 
   it("name the window after the item shown", () => {

@@ -1,21 +1,25 @@
-// The fleet at a glance: tiles that open filtered views, what needs attention and why (by target, agent and task), the
-// backup flow from folders through jobs to repositories, backup ages and sizes, runs and archives over time, and what
-// runs next.
+// The Overview's cards: tiles that open filtered views, what needs attention and why (by target, agent and task), the
+// backup flow from folders through jobs to repositories, backup ages and sizes, runs and archives over time, host
+// health, what runs now and next, and every target. The page's dashboards place them beside chart cards over the
+// data sets of `dashboard_data`.
 
 import { start_of_day } from "@x-tech-laboratories/x-app/dates";
 import { age, duration, now_seconds, size, stamp, until } from "@x-tech-laboratories/x-app/web/format";
 import { Chip } from "@x-tech-laboratories/x-app/web/react/badges";
 import { Segmented } from "@x-tech-laboratories/x-app/web/react/controls";
-import { Section, Tile, Tiles } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Tile, Tiles } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
-import { current_route, link, replace_query } from "@x-tech-laboratories/x-app/web/router";
+import type { ReadyCardKind } from "@x-tech-laboratories/x-app/web/react/dashboard";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { one_of } from "@x-tech-laboratories/x-app/web/prefs";
+import { link } from "@x-tech-laboratories/x-app/web/router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { failing, overdue, repository_reasons, timer_problem } from "../attention.ts";
 import { api, query, repository_path, type History, type HostRow, type HostSample, type Run, type RepositorySummary, type TaskView, type TimerRow } from "../api.ts";
-import { Donut, LineChart, Meters, StackedBarChart, Timeline, type Meter, type Stack } from "@x-tech-laboratories/x-app/web/react/charts";
+import { LineChart, Meters, Timeline, type Meter } from "@x-tech-laboratories/x-app/web/react/charts";
 import { RunBadge, use_changes } from "../ui.tsx";
 import { agent_away, HostHealth } from "./hosts.tsx";
-import { MapSection } from "./map.tsx";
+import { MapCard } from "./map.tsx";
 import { RepositoryCard, status_rank, target_label, touches } from "./shared.tsx";
 import { task_label } from "./tasks.tsx";
 
@@ -28,92 +32,112 @@ type Span = "24h" | "7d";
 
 const span_choices: { value: Span; label: string }[] = [{ value: "24h", label: "24h" }, { value: "7d", label: "7d" }];
 
-// ── Overview ─────────────────────────────────────────────────────────────────
+// ── Fleet ────────────────────────────────────────────────────────────────────
 
-export function OverviewView() {
-  const [span, set_span] = useState<Span>(current_route().query.get("span") === "24h" ? "24h" : "7d");
-  const fleet = use_resource(() => Promise.all([
+interface Fleet {
+  repositories: RepositorySummary[];
+  runs: Run[];
+  timers: TimerRow[];
+  samples: HostSample[];
+  hosts: HostRow[];
+  tasks: TaskView[];
+}
+
+// How long cards drawn together share one load of the fleet, rather than each asking the server for it again.
+const shared_for_milliseconds = 2000;
+
+let shared_fleet: { at: number; answer: Promise<Fleet> } | null = null;
+
+function load_fleet(): Promise<Fleet> {
+  if (shared_fleet !== null && Date.now() - shared_fleet.at < shared_for_milliseconds) return shared_fleet.answer;
+  const answer = Promise.all([
     api<RepositorySummary[]>("/api/repositories"),
     api<Run[]>(`/api/runs${query({ since: Math.floor(now_seconds() - 7 * day_in_seconds), limit: 2000 })}`),
     api<TimerRow[]>("/api/timers"),
     api<HostSample[]>(`/api/hosts/samples${query({ since: Math.floor(now_seconds() - day_in_seconds) })}`),
     api<HostRow[]>("/api/hosts"),
     api<TaskView[]>("/api/tasks").catch((): TaskView[] => []),
-  ]), []);
-  const [histories, set_histories] = useState<Map<string, History> | null>(null);
-  // The history is fetched again only when a poll or the config may have added to it.
-  const history_wanted = useRef(true);
+  ]).then(([repositories, runs, timers, samples, hosts, tasks]) => ({ repositories, runs, timers, samples, hosts, tasks }));
+  shared_fleet = { at: Date.now(), answer };
+  answer.catch(() => { shared_fleet = null; });
+  return answer;
+}
 
+// The fleet for one card, loaded again whenever the server says something it shows has changed.
+function use_fleet() {
+  const fleet = use_resource(load_fleet, []);
+  use_changes((changes) => { if (touches(changes, null, ["repository", "run", "timers", "hosts", "config", "tasks"])) fleet.reload(true); });
+  return fleet;
+}
+
+// A card drawn from the fleet once it has loaded.
+function FleetCard({ children }: { children: (fleet: Fleet) => ReactNode }) {
+  return <Loaded resource={use_fleet()}>{children}</Loaded>;
+}
+
+let shared_histories: { at: number; ids: string; answer: Promise<Map<string, History>> } | null = null;
+
+// Every repository's history over the stored span, shared like the fleet by the cards that need it.
+function load_histories(repositories: RepositorySummary[]): Promise<Map<string, History>> {
+  const ids = repositories.map((repository) => repository.id).join("\n");
+  if (shared_histories !== null && shared_histories.ids === ids && Date.now() - shared_histories.at < shared_for_milliseconds) return shared_histories.answer;
+  const answer = fetch_histories(repositories);
+  shared_histories = { at: Date.now(), ids, answer };
+  return answer;
+}
+
+// A card drawn from the fleet and every repository's history; the history is fetched again only when a poll or the
+// config may have added to it.
+function HistoryCard({ children }: { children: (fleet: Fleet, histories: Map<string, History>) => ReactNode }) {
+  const fleet = use_resource(load_fleet, []);
+  const [histories, set_histories] = useState<Map<string, History> | null>(null);
+  const history_wanted = useRef(true);
   use_changes((changes) => {
-    if (!touches(changes, null, ["repository", "run", "timers", "hosts", "config", "tasks"])) return;
+    if (!touches(changes, null, ["repository", "run", "config"])) return;
     if (touches(changes, null, ["repository", "config"])) history_wanted.current = true;
     fleet.reload(true);
   });
-
-  // The stored total and the archives on the timeline need every repository's history, so they load after the rest is on screen.
   useEffect(() => {
     if (fleet.data === null || (!history_wanted.current && histories !== null)) return;
     history_wanted.current = false;
-    void fetch_histories(fleet.data[0]).then(set_histories);
+    void load_histories(fleet.data.repositories).then(set_histories);
   }, [fleet.data]);
+  return <Loaded resource={fleet}>{(found) => (histories ? children(found, histories) : <Skeleton />)}</Loaded>;
+}
 
-  const data = fleet.data;
-  const [listed, recent, timers, samples, hosts, tasks] = data ?? [];
-  // Everything but the tiles waits on a skeleton while the first load runs, and the tiles show why it failed.
-  const when = (build: () => ReactNode) => data ? build() : <Skeleton />;
-  const with_history = (build: (by_repository: Map<string, History>) => ReactNode) => data && histories ? build(histories) : <Skeleton />;
+// ── Cards ────────────────────────────────────────────────────────────────────
 
+function ActivityCard() {
+  const [span, set_span] = use_pref<Span>("x-backups.overview.span", "7d", one_of("24h", "7d"));
   return (
-    <div className="page">
-      <h1>Overview</h1>
-      <div>
-        <Loaded resource={fleet}>{() => <OverviewTiles repositories={listed!} timers={timers!} runs={recent!} hosts={hosts!} tasks={tasks!} />}</Loaded>
-      </div>
-      <div className="columns">
-        <Section title="Needs attention">
-          <div>{when(() => <AttentionList repositories={listed!} timers={timers!} hosts={hosts!} tasks={tasks!} />)}</div>
-        </Section>
-        <Section title="Runs" tools={<Segmented label="Period" choices={span_choices} value={span} on_change={(value) => { set_span(value); replace_query({ span: value === "7d" ? null : value }); }} />}>
-          <div>{when(() => <RunPanels runs={recent!} span={span} />)}</div>
-        </Section>
-      </div>
-      <MapSection />
-      <div className="columns">
-        <Section title="Time since last backup" tools={<span className="muted small">ticks at the warning and max age</span>}>
-          <div>{when(() => <BackupAges repositories={listed!} />)}</div>
-        </Section>
-        <Section title="Storage per repository" tools={<span className="muted small">{`against its quota or disk; ticks at ${storage_warning_percent}% and ${storage_danger_percent}%`}</span>}>
-          <div>{when(() => <StorageBars repositories={listed!} />)}</div>
-        </Section>
-      </div>
-      <Section title="Activity" tools={<span className="muted small">runs and archives, by the period above</span>}>
-        <div>{with_history((by_repository) => <ActivityTimeline repositories={listed!} runs={recent!} histories={by_repository} span={span} />)}</div>
-      </Section>
-      <Section title="Hosts" tools={<span className="muted small">last 24 hours, read every five minutes</span>}>
-        <div>{when(() => <HostHealth samples={samples!} />)}</div>
-      </Section>
-      <div className="columns">
-        <div className="stack">
-          <Section title="Running now" tools={<a href={link(["runs"], { state: "running" })}>All running</a>}>
-            <div>{when(() => <RunningList runs={recent!} />)}</div>
-          </Section>
-          <Section title="Next up" tools={<a href={link(["schedules"])}>All schedules</a>}>
-            <div>{when(() => <UpcomingList timers={timers!} tasks={tasks!} />)}</div>
-          </Section>
-        </div>
-        <Section title="Stored over time" tools={<span className="muted small">{`last ${stored_span_in_days} days`}</span>}>
-          <div>{with_history((by_repository) => <StoredChart repositories={listed!} histories={by_repository} />)}</div>
-        </Section>
-      </div>
-      <Section title="Targets" tools={<a href={link(["repositories"])}>Filter and sort</a>}>
-        <div className="grid">
-          {when(() => [...listed!].sort((first, second) => status_rank(first) - status_rank(second) || first.name.localeCompare(second.name))
-            .map((repository) => <RepositoryCard key={repository.id} repository={repository} />))}
-        </div>
-      </Section>
-    </div>
+    <>
+      <Segmented label="Period" choices={span_choices} value={span} on_change={set_span} />
+      <HistoryCard>{(fleet, histories) => <ActivityTimeline repositories={fleet.repositories} runs={fleet.runs} histories={histories} span={span} />}</HistoryCard>
+    </>
   );
 }
+
+function by_status(repositories: RepositorySummary[]): RepositorySummary[] {
+  return [...repositories].sort((first, second) => status_rank(first) - status_rank(second) || first.name.localeCompare(second.name));
+}
+
+// The cards X-Backups draws itself on the Overview's dashboards.
+export const ready_cards: ReadyCardKind[] = [
+  { name: "tiles", label: "At a glance", default_size: { w: 12, h: 5 }, render: () => <FleetCard>{(fleet) => <OverviewTiles {...fleet} />}</FleetCard> },
+  { name: "attention", label: "Needs attention", default_size: { w: 6, h: 7 }, render: () => <FleetCard>{(fleet) => <AttentionList {...fleet} />}</FleetCard> },
+  { name: "map", label: "What is backed up where", default_size: { w: 12, h: 10 }, render: () => <MapCard /> },
+  { name: "backup_ages", label: "Time since last backup", default_size: { w: 6, h: 7 }, render: () => <FleetCard>{(fleet) => <BackupAges repositories={fleet.repositories} />}</FleetCard> },
+  { name: "storage", label: "Storage per repository", default_size: { w: 6, h: 7 }, render: () => <FleetCard>{(fleet) => <StorageBars repositories={fleet.repositories} />}</FleetCard> },
+  { name: "activity", label: "Activity", default_size: { w: 12, h: 7 }, render: () => <ActivityCard /> },
+  { name: "host_health", label: "Host health", default_size: { w: 12, h: 5 }, render: () => <FleetCard>{(fleet) => <HostHealth samples={fleet.samples} />}</FleetCard> },
+  { name: "running", label: "Running now", default_size: { w: 6, h: 5 }, render: () => <FleetCard>{(fleet) => <RunningList runs={fleet.runs} />}</FleetCard> },
+  { name: "next_up", label: "Next up", default_size: { w: 6, h: 5 }, render: () => <FleetCard>{(fleet) => <UpcomingList timers={fleet.timers} tasks={fleet.tasks} />}</FleetCard> },
+  { name: "stored", label: "Stored over time", default_size: { w: 6, h: 6 }, render: () => <HistoryCard>{(fleet, histories) => <StoredChart repositories={fleet.repositories} histories={histories} />}</HistoryCard> },
+  {
+    name: "targets", label: "Targets", default_size: { w: 12, h: 10 },
+    render: () => <FleetCard>{(fleet) => <div className="grid">{by_status(fleet.repositories).map((repository) => <RepositoryCard key={repository.id} repository={repository} />)}</div>}</FleetCard>,
+  },
+];
 
 // ── Tiles ────────────────────────────────────────────────────────────────────
 
@@ -253,23 +277,6 @@ function StorageBars({ repositories }: { repositories: RepositorySummary[] }) {
 
 // ── Runs ─────────────────────────────────────────────────────────────────────
 
-// The outcome donut beside the runs per period.
-function RunPanels({ runs, span }: { runs: Run[]; span: Span }) {
-  return <div className="stack"><OutcomeDonut runs={runs} span={span} /><RunsChart runs={runs} span={span} /></div>;
-}
-
-// How the finished runs of the period ended, with the share that succeeded in the middle.
-function OutcomeDonut({ runs, span }: { runs: Run[]; span: Span }) {
-  const since = now_seconds() - (span === "24h" ? day_in_seconds : 7 * day_in_seconds);
-  const inside = runs.filter((run) => run.started_epoch >= since && run.state !== "running");
-  const parts = outcome_parts.filter(([state]) => state !== "running").map(([state, label, color]) => ({ label, color, value: inside.filter((run) => run.state === state).length }));
-  const succeeded = parts[0].value;
-  return (
-    <Donut title={span === "24h" ? "Outcomes, last 24 hours" : "Outcomes, last 7 days"} parts={parts}
-      center={inside.length ? `${Math.round(succeeded / inside.length * 100)}%` : "—"} center_label="succeeded" message="No run finished in this period." />
-  );
-}
-
 // One lane per repository over the period: each run as a span in its outcome's color, and each archive as a tick when it was made.
 function ActivityTimeline({ repositories, runs, histories, span }: { repositories: RepositorySummary[]; runs: Run[]; histories: Map<string, History>; span: Span }) {
   const now = now_seconds();
@@ -305,28 +312,6 @@ const outcome_parts: [state: Run["state"], label: string, color: string][] = [
   ["cancelled", "cancelled", "var(--text-tertiary)"],
   ["running", "running", "var(--accent)"],
 ];
-
-// Runs per hour over the last day, or per day over the last week, stacked by outcome.
-function RunsChart({ runs, span }: { runs: Run[]; span: Span }) {
-  const hours = span === "24h";
-  const bucket = hours ? 3600 : day_in_seconds;
-  const count = hours ? 24 : 7;
-  const now = now_seconds();
-  const start = hours ? Math.floor(now / bucket) * bucket - (count - 1) * bucket : day_start(now) - (count - 1) * day_in_seconds;
-  const stacks: Stack[] = Array.from({ length: count }, (_, index) => {
-    const from = start + index * bucket;
-    const inside = runs.filter((run) => run.started_epoch >= from && run.started_epoch < from + bucket);
-    const when = new Date(from * 1000);
-    return {
-      label: hours ? `${String(when.getHours()).padStart(2, "0")}:00` : when.toLocaleDateString(undefined, { weekday: "short" }),
-      parts: outcome_parts.map(([state, label, color]) => ({ label, color, value: inside.filter((run) => run.state === state).length })),
-    };
-  });
-  return (
-    <StackedBarChart title={hours ? "Runs per hour, last 24 hours" : "Runs per day, last 7 days"} stacks={stacks}
-      legend={outcome_parts.map(([, label, color]): [string, string] => [label, color])} format={(value) => String(Math.round(value))} />
-  );
-}
 
 function day_start(epoch: number): number {
   return start_of_day(new Date(epoch * 1000)).getTime() / 1000;

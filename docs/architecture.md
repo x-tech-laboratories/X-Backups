@@ -95,6 +95,9 @@ src/
   shared/            the route table, the names it offers, the grants, and the agent protocol
   web/               the React page on X-App's render_app
     pages.tsx        the pages in the sidebar, each item's page under its row
+    dashboard_data.ts   the Overview's data sets: repositories, runs, hosts and their history as rows
+    dashboard_sources.ts how each data set is loaded
+    default_dashboard.ts the dashboard the Overview starts with
     chrome.tsx       the search, the runs in progress and the stream's state around the pages
     views/           one file per page
   main/, preload/    the desktop app, one call each to X-App's run_desktop and run_preload
@@ -239,8 +242,10 @@ grants means everything.
 ## The page
 
 `src/web/main.tsx` starts X-App's `render_app`, which draws the sign-in or, in a portal, Connections, the shell and
-Settings, and routes between X-Backups' pages by the URL's hash (`src/web/pages.tsx`): Overview (tiles,
-needs-attention list, the backup map, drawn with X-App's `FlowMap`), Hosts, Repositories with tabs, an archive page
+Settings, and routes between X-Backups' pages by the URL's hash (`src/web/pages.tsx`): Overview, the page dashboards
+X-App draws from the data sets in `dashboard_data.ts` (loaded by `dashboard_sources.ts`), the cards `views/overview.tsx`
+draws itself (tiles, needs-attention list, the backup map drawn with X-App's `FlowMap`) and the dashboard each person
+starts with in `default_dashboard.ts`; Hosts, Repositories with tabs, an archive page
 with Changes and Files tabs, Sources, Jobs, Runs, Schedules, Events and Configuration, with the search and the runs in
 progress in the top bar (`src/web/chrome.tsx`). Settings holds the theme, Connections, Users, Your account and the
 state database's backups.
