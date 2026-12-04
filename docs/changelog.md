@@ -154,7 +154,7 @@ version.
 - docs(todo): add follow-ups for users in Nix and the Halon icon gaps
 - docs(reviews): add the seven app reviews behind the todo tasks
 - feat: restore into a chosen folder, and show and stop running downloads
-- docs(todo): note X-Backups is deployed beside X-Monitor on Heimdall
+- docs(todo): note X-Backups is deployed beside X-Monitor on the home server
 
 ### 2026-10-26
 

@@ -25,7 +25,7 @@ const LIST = JSON.stringify({ archives: [{ name: "a1", time: "2026-10-01T10:00:0
 
 const CONFIG: Config = {
   repositories: [{
-    name: "odin", host: null, interval_in_seconds: 3600,
+    name: "orbit", host: null, interval_in_seconds: 3600,
     borg: { repo: "/srv/repo", collect_stats: false, source_paths: ["/etc"] }, source: "declared",
   }],
 };
@@ -95,41 +95,41 @@ describe("health check", () => {
   });
 
   it("is critical with a 503 when a repository's last backup is too old", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
     expect(response.statusCode).toBe(503);
     expect(response.json()).toMatchObject({
       status: "critical",
-      repositories: [{ id: "odin", poll: "failed", level: "critical", reasons: [{ level: "critical", text: expect.stringMatching(/^last backup .* ago, limit 1 day$/) }] }],
+      repositories: [{ id: "orbit", poll: "failed", level: "critical", reasons: [{ level: "critical", text: expect.stringMatching(/^last backup .* ago, limit 1 day$/) }] }],
     });
   });
 
   it("is ok when every repository has a fresh backup", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-01T12:00:00"));
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok", repositories: [{ id: "odin", poll: "online", level: "ok", reasons: [] }] });
+    expect(response.json()).toEqual({ status: "ok", repositories: [{ id: "orbit", poll: "online", level: "ok", reasons: [] }] });
   });
 
   it("warns, still answering 200, before a repository is polled", async () => {
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "warning", repositories: [{ id: "odin", poll: null, level: "warning", reasons: [{ level: "warning", text: "not polled yet" }] }] });
+    expect(response.json()).toEqual({ status: "warning", repositories: [{ id: "orbit", poll: null, level: "warning", reasons: [{ level: "warning", text: "not polled yet" }] }] });
   });
 
   it("gives each repository in the list its level and reasons", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
-    const [odin] = (await get("/api/repositories")).json();
+    const [orbit] = (await get("/api/repositories")).json();
 
-    expect(odin).toMatchObject({ level: "critical", reasons: [{ level: "critical" }] });
+    expect(orbit).toMatchObject({ level: "critical", reasons: [{ level: "critical" }] });
   });
 });
 
@@ -171,38 +171,38 @@ describe("repositories", () => {
   });
 
   it("lists each repository with its status", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
-    const [odin] = (await get("/api/repositories")).json();
+    const [orbit] = (await get("/api/repositories")).json();
 
-    expect(odin).toMatchObject({ id: "odin", archive_count: 2, running_run: null, target_id: "odin", host: "local", job: "odin", repository: "odin" });
+    expect(orbit).toMatchObject({ id: "orbit", archive_count: 2, running_run: null, target_id: "orbit", host: "local", job: "orbit", repository: "orbit" });
   });
 
   it("maps a repository without a host onto this server, from its sources", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
     const map = (await get("/api/map")).json();
 
     const [server] = map.hosts;
     expect(map.sources).toEqual([{ id: `${server.id}:/etc`, host: server.id, path: "/etc" }]);
-    expect(map.repositories).toEqual([{ id: "odin", stored_on: server.id, path: "/srv/repo" }]);
-    expect(map.targets).toMatchObject([{ id: "odin", job: "odin", repository: "odin", sources: [`${server.id}:/etc`], archive_count: 2, level: "critical" }]);
+    expect(map.repositories).toEqual([{ id: "orbit", stored_on: server.id, path: "/srv/repo" }]);
+    expect(map.targets).toMatchObject([{ id: "orbit", job: "orbit", repository: "orbit", sources: [`${server.id}:/etc`], archive_count: 2, level: "critical" }]);
   });
 
   it("shows one repository with its archives and actions", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
-    const odin = (await get("/api/repositories/odin")).json();
+    const orbit = (await get("/api/repositories/orbit")).json();
 
-    expect(odin.archives.map((archive: { name: string }) => archive.name)).toEqual(["a1", "a0"]);
-    expect(odin.actions.find((action: { action_id: string }) => action.action_id === "run_backup").state).toBe("normal");
-    expect((await get("/api/repositories/thor")).statusCode).toBe(404);
+    expect(orbit.archives.map((archive: { name: string }) => archive.name)).toEqual(["a1", "a0"]);
+    expect(orbit.actions.find((action: { action_id: string }) => action.action_id === "run_backup").state).toBe("normal");
+    expect((await get("/api/repositories/tide")).statusCode).toBe(404);
   });
 
   it("serves the poll history", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
-    const history = (await get("/api/repositories/odin/history")).json();
+    const history = (await get("/api/repositories/orbit/history")).json();
 
     expect(history.polls).toHaveLength(1);
     expect(history.archives).toHaveLength(2);
@@ -211,29 +211,29 @@ describe("repositories", () => {
 
 describe("archives, config and search", () => {
   it("diffs an archive once and serves its changes after", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
     const diffs_before = commands.filter((command) => command.includes(" diff ")).length;
 
-    const first = (await get("/api/repositories/odin/diff?archive=a1")).json();
-    await get("/api/repositories/odin/diff?archive=a1");
+    const first = (await get("/api/repositories/orbit/diff?archive=a1")).json();
+    await get("/api/repositories/orbit/diff?archive=a1");
 
     expect(first.success).toBe(true);
     expect(commands.filter((command) => command.includes(" diff ")).length).toBe(diffs_before + 1);
   });
 
   it("shows the declared config without its secrets", async () => {
-    const config = (await get("/api/repositories/odin/config")).json();
+    const config = (await get("/api/repositories/orbit/config")).json();
 
-    expect(config).toMatchObject({ source: "declared", editable: false, fields: { name: "odin", repo: "/srv/repo", interval: 3600 } });
+    expect(config).toMatchObject({ source: "declared", editable: false, fields: { name: "orbit", repo: "/srv/repo", interval: 3600 } });
   });
 
   it("finds repositories and archives by name", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
     const found = (await get("/api/search?q=A1")).json();
 
-    expect(found.archives).toEqual([{ target_id: "odin", name: "a1", epoch: expect.any(Number) }]);
-    expect((await get("/api/search?q=odi")).json().repositories).toEqual([{ id: "odin", name: "odin" }]);
+    expect(found.archives).toEqual([{ target_id: "orbit", name: "a1", epoch: expect.any(Number) }]);
+    expect((await get("/api/search?q=orb")).json().repositories).toEqual([{ id: "orbit", name: "orbit" }]);
   });
 });
 
@@ -241,10 +241,10 @@ describe("archives, config and search", () => {
 
 describe("downloads", () => {
   it("streams a file with its name and type", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
     stream_answer = { chunks: ["first ", "second"], exit_code: 0, stderr: "" };
 
-    const response = await get("/api/repositories/odin/download?archive=a1&kind=file&path=etc/r%C3%A9sum%C3%A9.txt");
+    const response = await get("/api/repositories/orbit/download?archive=a1&kind=file&path=etc/r%C3%A9sum%C3%A9.txt");
 
     expect(response.statusCode).toBe(200);
     expect(response.body).toBe("first second");
@@ -254,47 +254,47 @@ describe("downloads", () => {
   });
 
   it("streams folders as one tar and notes who asked", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
     stream_answer = { chunks: ["tar bytes"], exit_code: 0, stderr: "" };
 
-    const response = await get("/api/repositories/odin/download?archive=a1&kind=tar&path=etc&path=home");
+    const response = await get("/api/repositories/orbit/download?archive=a1&kind=tar&path=etc&path=home");
 
     expect(response.headers["content-disposition"]).toContain(`filename="a1.tar.gz"`);
     expect(streamed[0].command).toContain("export-tar --tar-filter=gzip");
     expect(streamed[0].command).toContain("::a1 - etc home");
-    expect(store.events({ target_id: "odin" }).some((event) => event.message.includes("downloaded etc, home from a1"))).toBe(true);
+    expect(store.events({ target_id: "orbit" }).some((event) => event.message.includes("downloaded etc, home from a1"))).toBe(true);
   });
 
   it("lists a running download with who started it, and stops it", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
     stream_answer = { chunks: ["partial"], exit_code: 0, stderr: "", hold: true };
 
-    const download = app.inject({ method: "GET", url: "/api/repositories/odin/download?archive=a1&kind=tar&path=etc", headers: { cookie } });
+    const download = app.inject({ method: "GET", url: "/api/repositories/orbit/download?archive=a1&kind=tar&path=etc", headers: { cookie } });
     await new Promise((resolve) => setTimeout(resolve, 20));
-    const [running] = (await get("/api/repositories/odin")).json().downloads;
+    const [running] = (await get("/api/repositories/orbit")).json().downloads;
     expect(running).toMatchObject({ who: "admin", what: "etc from a1" });
 
-    expect((await post(`/api/repositories/odin/downloads/${running.id}/stop`)).json()).toEqual({ ok: true });
+    expect((await post(`/api/repositories/orbit/downloads/${running.id}/stop`)).json()).toEqual({ ok: true });
     // A stopped download cuts the connection, so the browser marks it failed rather than complete.
     await expect(download).rejects.toThrow();
-    expect((await get("/api/repositories/odin")).json().downloads).toEqual([]);
-    expect((await post(`/api/repositories/odin/downloads/${running.id}/stop`)).statusCode).toBe(404);
+    expect((await get("/api/repositories/orbit")).json().downloads).toEqual([]);
+    expect((await post(`/api/repositories/orbit/downloads/${running.id}/stop`)).statusCode).toBe(404);
   });
 
   it("answers borg's error when it fails before sending anything", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
     stream_answer = { chunks: [], exit_code: 2, stderr: "Archive a1 does not exist" };
 
-    const response = await get("/api/repositories/odin/download?archive=a1&kind=file&path=etc/hosts");
+    const response = await get("/api/repositories/orbit/download?archive=a1&kind=file&path=etc/hosts");
 
     expect(response.statusCode).toBe(502);
     expect(response.json().error).toContain("borg failed (exit 2): Archive a1 does not exist");
   });
 
   it("refuses an archive it has not listed without running borg", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
-    const response = await get("/api/repositories/odin/download?archive=nope&kind=tar&path=etc");
+    const response = await get("/api/repositories/orbit/download?archive=nope&kind=tar&path=etc");
 
     expect(response.statusCode).toBe(400);
     expect(streamed).toEqual([]);
@@ -305,11 +305,11 @@ describe("downloads", () => {
 
 describe("actions and runs", () => {
   it("starts a backup run, shows it and cancels it", async () => {
-    const started = (await post("/api/repositories/odin/actions/run_backup")).json();
+    const started = (await post("/api/repositories/orbit/actions/run_backup")).json();
     expect(started.success).toBe(true);
 
-    const [run] = (await get("/api/runs?target=odin")).json();
-    expect(run).toMatchObject({ kind: "backup", state: "running", target_id: "odin", host: "local", job: "odin", repository: "odin", task: null });
+    const [run] = (await get("/api/runs?target=orbit")).json();
+    expect(run).toMatchObject({ kind: "backup", state: "running", target_id: "orbit", host: "local", job: "orbit", repository: "orbit", task: null });
     expect(agent.started.map((started) => started.run_id)).toEqual([run.agent_run]);
     expect((await get(`/api/runs/${run.id}`)).json().output).toEqual([]);
 
@@ -321,18 +321,18 @@ describe("actions and runs", () => {
   });
 
   it("answers a refusal without running anything", async () => {
-    const refused = (await post("/api/repositories/odin/actions/delete_archive", { archive: "a1" })).json();
+    const refused = (await post("/api/repositories/orbit/actions/delete_archive", { archive: "a1" })).json();
 
     expect(refused.success).toBe(false);
     expect(commands).toEqual([]);
   });
 
   it("rejects an unknown action", async () => {
-    expect((await post("/api/repositories/odin/actions/format_disk")).statusCode).toBe(404);
+    expect((await post("/api/repositories/orbit/actions/format_disk")).statusCode).toBe(404);
   });
 
   it("runs a finished run's action again", async () => {
-    await post("/api/repositories/odin/actions/run_backup");
+    await post("/api/repositories/orbit/actions/run_backup");
     const [run] = (await get("/api/runs")).json();
     expect(run.retry).toBe(false);
     expect((await post(`/api/runs/${run.id}/retry`)).statusCode).toBe(409);
@@ -346,21 +346,21 @@ describe("actions and runs", () => {
   });
 
   it("filters runs by task and marks one waiting for its agent and one lost", async () => {
-    const runs = store.runs_for({ target_id: "odin", host: "local", job: "odin", repository: "odin" });
-    const waiting = runs.create("backup", "borg create", "job:odin:backup");
+    const runs = store.runs_for({ target_id: "orbit", host: "local", job: "orbit", repository: "orbit" });
+    const waiting = runs.create("backup", "borg create", "job:orbit:backup");
     runs.set_progress(waiting, WAITING_FOR_AGENT);
     const lost = runs.create("check-archives", "borg check");
     runs.finish(lost, "failed", { exit_code: -1, error: "Lost: the agent on local no longer knows this run, so its outcome is unknown." });
 
-    expect((await get("/api/runs?task=job:odin:backup")).json().map((run: { id: number }) => run.id)).toEqual([waiting]);
+    expect((await get("/api/runs?task=job:orbit:backup")).json().map((run: { id: number }) => run.id)).toEqual([waiting]);
     expect((await get(`/api/runs/${waiting}`)).json().condition).toBe("waiting_for_agent");
     expect((await get(`/api/runs/${lost}`)).json().condition).toBe("lost");
   });
 
   it("logs events", async () => {
-    await post("/api/repositories/odin/actions/run_backup");
+    await post("/api/repositories/orbit/actions/run_backup");
 
-    const events = (await get("/api/events/history?repository=odin")).json();
+    const events = (await get("/api/events/history?repository=orbit")).json();
 
     expect(events.some((event: { message: string }) => event.message.startsWith("Backup started"))).toBe(true);
   });
@@ -370,12 +370,12 @@ describe("actions and runs", () => {
 
 describe("jobs, sources and schedules", () => {
   it("lists a flat entry's job with its target and status", async () => {
-    await poller.poll("odin");
+    await poller.poll("orbit");
 
     const [job] = (await get("/api/jobs")).json();
 
-    expect(job).toMatchObject({ name: "odin", repositories: ["odin"], level: "critical", targets: [{ id: "odin", job: "odin" }], tasks: [] });
-    expect((await get("/api/jobs/odin")).json().name).toBe("odin");
+    expect(job).toMatchObject({ name: "orbit", repositories: ["orbit"], level: "critical", targets: [{ id: "orbit", job: "orbit" }], tasks: [] });
+    expect((await get("/api/jobs/orbit")).json().name).toBe("orbit");
     expect((await get("/api/jobs/nowhere")).statusCode).toBe(404);
     expect((await get("/api/sources")).json()).toEqual([]);
   });
@@ -411,7 +411,7 @@ describe("jobs, sources and schedules", () => {
 
 describe("hosts", () => {
   it("lists each host with its agent's connection and newest health reading", async () => {
-    await post("/api/repositories/odin/poll");
+    await post("/api/repositories/orbit/poll");
 
     const hosts = (await get("/api/hosts")).json();
 
@@ -423,46 +423,46 @@ describe("hosts", () => {
   });
 
   it("labels metrics with the host's name", async () => {
-    await post("/api/repositories/odin/poll");
-    expect((await get("/metrics")).body).toContain('x_backups_archives{repository="odin",host="local"}');
+    await post("/api/repositories/orbit/poll");
+    expect((await get("/metrics")).body).toContain('x_backups_archives{repository="orbit",host="local"}');
   });
 
   it("issues an agent token once and revokes it, but never for this server's own host", async () => {
     const config = parse_config(JSON.stringify({
-      hosts: [{ name: "server" }, { name: "thor", address: "thor.technet" }, { name: "vault", kind: "storage-only", address: "vault.technet" }],
+      hosts: [{ name: "server" }, { name: "tide", address: "tide.lan" }, { name: "vault", kind: "storage-only", address: "vault.lan" }],
       repositories: [{ name: "disk", host: "server", repo: "/srv/borg" }],
     }), "test.json");
     poller.apply_config(config);
 
-    const issued = await post("/api/hosts/thor/token");
+    const issued = await post("/api/hosts/tide/token");
     expect(issued.statusCode).toBe(201);
     expect(issued.json().token).toMatch(/^xba_/);
-    expect(hub.authenticate(`Bearer ${issued.json().token}`)).toBe("thor");
-    expect((await get("/api/hosts")).json().find((host: { name: string }) => host.name === "thor")).toMatchObject({ connected: false, enrolled: true });
+    expect(hub.authenticate(`Bearer ${issued.json().token}`)).toBe("tide");
+    expect((await get("/api/hosts")).json().find((host: { name: string }) => host.name === "tide")).toMatchObject({ connected: false, enrolled: true });
 
     expect((await post("/api/hosts/server/token")).statusCode).toBe(409);
     expect((await post("/api/hosts/vault/token")).statusCode).toBe(409);
     expect((await post("/api/hosts/nowhere/token")).statusCode).toBe(404);
 
-    const revoked = await app.inject({ method: "DELETE", url: "/api/hosts/thor/token", headers: { cookie } });
+    const revoked = await app.inject({ method: "DELETE", url: "/api/hosts/tide/token", headers: { cookie } });
     expect(revoked.statusCode).toBe(204);
     expect(hub.authenticate(`Bearer ${issued.json().token}`)).toBeNull();
-    expect((await app.inject({ method: "DELETE", url: "/api/hosts/thor/token", headers: { cookie } })).statusCode).toBe(404);
+    expect((await app.inject({ method: "DELETE", url: "/api/hosts/tide/token", headers: { cookie } })).statusCode).toBe(404);
   });
 
   it("issues no token to a host with a declared agent key, and shows the key's fingerprint", async () => {
-    const line = make_key(mkdtempSync(join(tmpdir(), "x-backups-app-keys-")), "thor").public_line;
+    const line = make_key(mkdtempSync(join(tmpdir(), "x-backups-app-keys-")), "tide").public_line;
     poller.apply_config(parse_config(JSON.stringify({
-      hosts: [{ name: "server" }, { name: "thor", address: "thor.technet", agent_public_key: line }],
+      hosts: [{ name: "server" }, { name: "tide", address: "tide.lan", agent_public_key: line }],
       repositories: [{ name: "disk", host: "server", repo: "/srv/borg" }],
     }), "test.json"));
 
-    const refused = await post(["/api/hosts", "thor", "token"].join("/"));
+    const refused = await post(["/api/hosts", "tide", "token"].join("/"));
 
     expect(refused.statusCode).toBe(409);
     expect(refused.json().error).toContain("declared agent key");
-    expect(hub.has_agent_key("thor")).toBe(true);
-    expect((await get("/api/hosts")).json().find((host: { name: string }) => host.name === "thor")).toMatchObject({
+    expect(hub.has_agent_key("tide")).toBe(true);
+    expect((await get("/api/hosts")).json().find((host: { name: string }) => host.name === "tide")).toMatchObject({
       enrolled: false, agent_key: key_fingerprint(line), login: null,
     });
   });
@@ -479,7 +479,7 @@ describe("config from the page", () => {
   beforeEach(async () => {
     const directory = mkdtempSync(join(tmpdir(), "x-backups-app-"));
     const declared = join(directory, "declared.json");
-    writeFileSync(declared, JSON.stringify({ repositories: [{ name: "odin", repo: "/srv/repo", collect_stats: false }] }));
+    writeFileSync(declared, JSON.stringify({ repositories: [{ name: "orbit", repo: "/srv/repo", collect_stats: false }] }));
     const sources = new ConfigSources({ mode: "mixed", declared_path: declared, state_dir: directory });
     editable_store = new Store(":memory:");
     const editable_hub = new AgentHub(new AgentTokens(editable_store), { local: { host: "local", agent: new FakeAgent() } });
@@ -506,23 +506,23 @@ describe("config from the page", () => {
   });
 
   it("adds, edits and removes a page repository, and leaves a declared one alone", async () => {
-    const created = await send("POST", "/api/repositories", { name: "thor", repo: "/srv/thor", collect_stats: false });
+    const created = await send("POST", "/api/repositories", { name: "tide", repo: "/srv/tide", collect_stats: false });
     expect(created.statusCode).toBe(201);
-    expect(editable_poller.repositories.has("thor")).toBe(true);
-    expect((await send("GET", "/api/repositories/thor/config")).json()).toMatchObject({ source: "page", editable: true });
-    expect((await send("GET", "/api/repositories/odin/config")).json()).toMatchObject({ source: "declared", editable: false });
+    expect(editable_poller.repositories.has("tide")).toBe(true);
+    expect((await send("GET", "/api/repositories/tide/config")).json()).toMatchObject({ source: "page", editable: true });
+    expect((await send("GET", "/api/repositories/orbit/config")).json()).toMatchObject({ source: "declared", editable: false });
 
-    const edited = await send("PUT", "/api/repositories/thor/config", { name: "thor", repo: "/srv/thor", collect_stats: false, max_age: "3d" });
+    const edited = await send("PUT", "/api/repositories/tide/config", { name: "tide", repo: "/srv/tide", collect_stats: false, max_age: "3d" });
     expect(edited.statusCode).toBe(200);
-    expect(editable_poller.repositories.get("thor")!.repository.max_age).toBe(3 * 86400);
+    expect(editable_poller.repositories.get("tide")!.repository.max_age).toBe(3 * 86400);
 
-    expect((await send("PUT", "/api/repositories/odin/config", { name: "odin", repo: "/x" })).statusCode).toBe(400);
-    expect((await send("DELETE", "/api/repositories/thor")).statusCode).toBe(204);
-    expect(editable_poller.repositories.has("thor")).toBe(false);
+    expect((await send("PUT", "/api/repositories/orbit/config", { name: "orbit", repo: "/x" })).statusCode).toBe(400);
+    expect((await send("DELETE", "/api/repositories/tide")).statusCode).toBe(204);
+    expect(editable_poller.repositories.has("tide")).toBe(false);
   });
 
   it("answers a bad entry with its message and field", async () => {
-    const refused = await send("POST", "/api/repositories", { name: "thor", repo: "/srv/thor", max_age: "soon" });
+    const refused = await send("POST", "/api/repositories", { name: "tide", repo: "/srv/tide", max_age: "soon" });
 
     expect(refused.statusCode).toBe(400);
     expect(refused.json()).toMatchObject({ field: "max_age" });
@@ -532,27 +532,27 @@ describe("config from the page", () => {
     const saved = (await send("PUT", "/api/config/defaults", { browse_limit: 50 })).json();
 
     expect(saved.settings.find((setting: { name: string }) => setting.name === "browse_limit")).toEqual({ name: "browse_limit", value: 50, source: "saved" });
-    expect(editable_poller.repositories.get("odin")!.repository.browse_limit).toBe(50);
+    expect(editable_poller.repositories.get("orbit")!.repository.browse_limit).toBe(50);
   });
 
   it("adds, edits and removes hosts, sources, repositories and jobs, refusing to remove one still used", async () => {
-    expect((await send("POST", "/api/config/hosts", { name: "thor", address: "thor.lan" })).statusCode).toBe(201);
-    expect((await send("POST", "/api/config/sources", { name: "home", host: "thor", source_paths: ["/home"] })).statusCode).toBe(201);
-    expect((await send("POST", "/api/config/repositories", { name: "vault", host: "thor", repo: "/srv/vault" })).statusCode).toBe(201);
+    expect((await send("POST", "/api/config/hosts", { name: "tide", address: "tide.lan" })).statusCode).toBe(201);
+    expect((await send("POST", "/api/config/sources", { name: "home", host: "tide", source_paths: ["/home"] })).statusCode).toBe(201);
+    expect((await send("POST", "/api/config/repositories", { name: "vault", host: "tide", repo: "/srv/vault" })).statusCode).toBe(201);
     const job = { name: "nightly", sources: ["home"], repositories: ["vault"], tasks: { backup: { schedule: "daily 02:00" } } };
     expect((await send("POST", "/api/config/jobs", job)).statusCode).toBe(201);
-    expect(editable_poller.repositories.has("nightly:thor:vault")).toBe(true);
+    expect(editable_poller.repositories.has("nightly:tide:vault")).toBe(true);
 
     const listed = (await send("GET", "/api/config/jobs")).json();
     expect(listed).toMatchObject({ kind: "jobs", editable: true, tasks: { kinds: ["backup", "prune", "check", "canary"], check_kinds: ["archives", "extract"] } });
     expect(listed.entries).toEqual([{ name: "nightly", source: "page", shadowed: false, flat: false, fields: job }]);
     expect(listed.fields.map((field: { name: string }) => field.name)).toContain("sources");
     expect((await send("GET", "/api/config/repositories")).json().entries.map((entry: { name: string; flat: boolean }) => [entry.name, entry.flat]))
-      .toEqual([["odin", true], ["vault", false]]);
+      .toEqual([["orbit", true], ["vault", false]]);
 
     expect((await send("PUT", "/api/config/jobs/nightly", { ...job, keep_daily: 7 })).statusCode).toBe(200);
     expect(editable_poller.entities!.jobs.find((item) => item.name === "nightly")!.borg.keep_daily).toBe(7);
-    const declared = await send("PUT", "/api/config/repositories/odin", { name: "odin", host: "thor", repo: "/x" });
+    const declared = await send("PUT", "/api/config/repositories/orbit", { name: "orbit", host: "tide", repo: "/x" });
     expect(declared.statusCode).toBe(400);
     expect(declared.json().error).toContain("declared in the Nix configuration");
 
@@ -565,8 +565,8 @@ describe("config from the page", () => {
   });
 
   it("refuses edits when the app has no editable sources", async () => {
-    expect((await post("/api/repositories", { name: "thor", repo: "/srv/thor" })).statusCode).toBe(403);
-    expect((await post("/api/config/hosts", { name: "thor" })).statusCode).toBe(403);
+    expect((await post("/api/repositories", { name: "tide", repo: "/srv/tide" })).statusCode).toBe(403);
+    expect((await post("/api/config/hosts", { name: "tide" })).statusCode).toBe(403);
     expect((await get("/api/config/hosts")).json()).toMatchObject({ editable: false, entries: [] });
   });
 });

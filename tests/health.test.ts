@@ -10,7 +10,7 @@ const day = 24 * hour;
 
 // A polled repository whose newest archive, oldest passing check and canary are the given ages.
 function watched(config: BorgConfig, ages: { backup: number; check?: number; canary?: number }): Watched {
-  const repository = new BorgRepository("odin", { repo: "/srv/repo", ...config });
+  const repository = new BorgRepository("orbit", { repo: "/srv/repo", ...config });
   const state: Partial<RepositoryState> = { last_poll_epoch: now, last_backup_epoch: now - ages.backup };
   if (ages.check !== undefined) state.checks = { checks: {}, passed: true, oldest_ok_epoch: now - ages.check };
   if (ages.canary !== undefined) state.canary = { ok: true, checked_epoch: now - ages.canary, detail: "" };

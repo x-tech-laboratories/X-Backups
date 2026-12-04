@@ -33,7 +33,7 @@ function sleep(milliseconds: number) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-function connected(host = "odin") {
+function connected(host = "orbit") {
   return new Promise<void>((resolve) => {
     if (hub.is_connected(host)) resolve();
     const listener = (status: { host: string }) => {
@@ -47,7 +47,7 @@ function connected(host = "odin") {
 
 function start_test_agent(): RunningAgent {
   agent = start_agent({
-    url, token_file, state_directory, host: "odin-box", agent_version: "test",
+    url, token_file, state_directory, host: "orbit-box", agent_version: "test",
     backoff_initial_in_milliseconds: 50, backoff_longest_in_milliseconds: 200,
     long_runs: { kill_grace_in_milliseconds: 300, tail_interval_in_milliseconds: 20 },
     log: () => {},
@@ -67,7 +67,7 @@ function start_agent_process(): ChildProcess {
 
 async function ended(run_id: string) {
   for (;;) {
-    const poll = await hub.poll("odin", run_id, 0);
+    const poll = await hub.poll("orbit", run_id, 0);
     if (!poll.alive) return poll;
     await sleep(25);
   }
@@ -85,7 +85,7 @@ beforeEach(async () => {
   await app.listen({ host: "127.0.0.1", port: 0 });
   const address = app.server.address();
   url = `ws://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/api/agent`;
-  writeFileSync(token_file, `${hub.issue_token("odin")}\n`);
+  writeFileSync(token_file, `${hub.issue_token("orbit")}\n`);
 });
 
 afterEach(async () => {
@@ -99,22 +99,22 @@ describe("agent hub", () => {
     start_test_agent();
     await connected();
 
-    expect(hub.status("odin")).toMatchObject({ host: "odin", reported_host: "odin-box", agent_version: "test", built_in: false });
-    expect(await hub.run("odin", "echo hello; echo warn >&2; exit 2", { timeout_in_seconds: 5 })).toEqual({ exit_code: 2, stdout: "hello", stderr: "warn" });
+    expect(hub.status("orbit")).toMatchObject({ host: "orbit", reported_host: "orbit-box", agent_version: "test", built_in: false });
+    expect(await hub.run("orbit", "echo hello; echo warn >&2; exit 2", { timeout_in_seconds: 5 })).toEqual({ exit_code: 2, stdout: "hello", stderr: "warn" });
   });
 
   it("feeds stdin to the command", async () => {
     start_test_agent();
     await connected();
 
-    expect((await hub.run("odin", "cat", { timeout_in_seconds: 5, stdin: "passphrase\n" })).stdout).toBe("passphrase");
+    expect((await hub.run("orbit", "cat", { timeout_in_seconds: 5, stdin: "passphrase\n" })).stdout).toBe("passphrase");
   });
 
   it("stops a command that runs past its timeout", async () => {
     start_test_agent();
     await connected();
 
-    expect(await hub.run("odin", "sleep 30", { timeout_in_seconds: 0.3 })).toEqual({ exit_code: -1, stdout: "", stderr: "Timed out after 0.3s" });
+    expect(await hub.run("orbit", "sleep 30", { timeout_in_seconds: 0.3 })).toEqual({ exit_code: -1, stdout: "", stderr: "Timed out after 0.3s" });
   });
 
   it("streams a large output whole, within the credit the reader allows", async () => {
@@ -122,7 +122,7 @@ describe("agent hub", () => {
     await connected();
 
     const size = 8 * 1024 * 1024;
-    const stream = hub.stream("odin", `head -c ${size} /dev/zero | tr '\\0' x`);
+    const stream = hub.stream("orbit", `head -c ${size} /dev/zero | tr '\\0' x`);
     let received = 0;
     let wrong = false;
     // A slow reader, so the agent has to wait for credit.
@@ -147,21 +147,21 @@ describe("agent hub", () => {
     start_test_agent();
     await connected();
 
-    const stream = hub.stream("odin", "yes x-backups");
+    const stream = hub.stream("orbit", "yes x-backups");
     stream.stdout.pipe(new Writable({ highWaterMark: 16, write: () => {} }));
     await sleep(100);
     stream.stop();
 
     expect((await stream.done).exit_code).not.toBe(0);
     // The connection is still good for more.
-    expect((await hub.run("odin", "echo still here", { timeout_in_seconds: 5 })).stdout).toBe("still here");
+    expect((await hub.run("orbit", "echo still here", { timeout_in_seconds: 5 })).stdout).toBe("still here");
   });
 
   it("samples the host's health", async () => {
     start_test_agent();
     await connected();
 
-    const sample = await hub.health("odin");
+    const sample = await hub.health("orbit");
     expect(sample.cpus).toBeGreaterThan(0);
     expect(sample.memory_total).toBeGreaterThan(sample.memory_available);
     expect(sample.disk_size).toBeGreaterThan(0);
@@ -170,10 +170,10 @@ describe("agent hub", () => {
   it("keeps a long run going across a dropped connection and reports it on reconnect", async () => {
     start_test_agent();
     await connected();
-    await hub.start("odin", "survivor", "echo begin; sleep 0.5; echo end", {});
+    await hub.start("orbit", "survivor", "echo begin; sleep 0.5; echo end", {});
 
     const reconnected = new Promise<{ runs: unknown[] }>((resolve) => hub.once("connect", resolve));
-    hub.disconnect("odin");
+    hub.disconnect("orbit");
     const status = await reconnected;
 
     expect(status.runs).toMatchObject([{ run_id: "survivor", state: "running" }]);
@@ -184,9 +184,9 @@ describe("agent hub", () => {
   it("follows a long run's output to its end", async () => {
     start_test_agent();
     await connected();
-    await hub.start("odin", "ticks", "for i in 1 2 3; do echo $i; sleep 0.05; done", {});
+    await hub.start("orbit", "ticks", "for i in 1 2 3; do echo $i; sleep 0.05; done", {});
 
-    const stream = hub.attach("odin", "ticks", 0);
+    const stream = hub.attach("orbit", "ticks", 0);
     const chunks: Buffer[] = [];
     stream.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
 
@@ -197,13 +197,13 @@ describe("agent hub", () => {
   it("stops a long run", async () => {
     start_test_agent();
     await connected();
-    await hub.start("odin", "endless", "sleep 30", {});
+    await hub.start("orbit", "endless", "sleep 30", {});
 
-    expect(await hub.stop("odin", "endless")).toMatchObject({ run_id: "endless", state: "stopped" });
-    expect(await hub.runs("odin")).toMatchObject([{ run_id: "endless", state: "stopped" }]);
-    await hub.forget("odin", "endless");
-    expect(await hub.runs("odin")).toEqual([]);
-    await expect(hub.poll("odin", "endless", 0)).rejects.toThrow(/No run named/);
+    expect(await hub.stop("orbit", "endless")).toMatchObject({ run_id: "endless", state: "stopped" });
+    expect(await hub.runs("orbit")).toMatchObject([{ run_id: "endless", state: "stopped" }]);
+    await hub.forget("orbit", "endless");
+    expect(await hub.runs("orbit")).toEqual([]);
+    await expect(hub.poll("orbit", "endless", 0)).rejects.toThrow(/No run named/);
   });
 
   it("re-adopts a long run after the agent itself restarts", async () => {
@@ -211,12 +211,12 @@ describe("agent hub", () => {
     await connected();
     // The run waits for the test to let it finish, so a slow restart never sees it end first.
     const finish = join(folder, "finish");
-    await hub.start("odin", "outlives", `echo one; while [ ! -e '${finish}' ]; do sleep 0.05; done; echo two`, {});
+    await hub.start("orbit", "outlives", `echo one; while [ ! -e '${finish}' ]; do sleep 0.05; done; echo two`, {});
 
     const gone = once(hub, "disconnect");
     first.kill("SIGKILL");
     await gone;
-    expect(hub.is_connected("odin")).toBe(false);
+    expect(hub.is_connected("orbit")).toBe(false);
 
     const reconnected = new Promise<{ runs: unknown[] }>((resolve) => hub.once("connect", resolve));
     start_agent_process();
@@ -238,21 +238,21 @@ describe("agent hub", () => {
 
     start_test_agent();
     await connected();
-    hub.revoke("odin");
+    hub.revoke("orbit");
     await sleep(300);
-    expect(hub.is_connected("odin")).toBe(false);
+    expect(hub.is_connected("orbit")).toBe(false);
     expect(agent!.connected()).toBe(false);
   });
 
   it("hangs up on an agent speaking another protocol version", async () => {
-    const token = hub.issue_token("thor");
+    const token = hub.issue_token("tide");
     const socket = new WebSocket(url, { headers: { authorization: `Bearer ${token}` } } as unknown as string[]);
     socket.addEventListener("open", () => {
-      socket.send(encode_message({ type: "hello", protocol: x_backups_app.protocol_version + 1, host: "thor", agent_version: "9", runs: [] }, x_backups_app));
+      socket.send(encode_message({ type: "hello", protocol: x_backups_app.protocol_version + 1, host: "tide", agent_version: "9", runs: [] }, x_backups_app));
     });
     const [event] = await once(socket, "close") as [CloseEvent];
     expect(event.code).toBe(close_codes.protocol);
-    expect(hub.is_connected("thor")).toBe(false);
+    expect(hub.is_connected("tide")).toBe(false);
   });
 
   it("answers for a host with no agent without running anything", async () => {
@@ -264,7 +264,7 @@ describe("agent hub", () => {
   it("notes when an enrolled agent was last in touch, as it hangs up", async () => {
     start_test_agent();
     await connected();
-    const enrolment = () => hub.enrolments().find((item) => item.host === "odin")!;
+    const enrolment = () => hub.enrolments().find((item) => item.host === "orbit")!;
     expect(enrolment().last_seen_epoch).not.toBeNull();
 
     const gone = new Promise((resolve) => hub.once("disconnect", resolve));
@@ -272,18 +272,18 @@ describe("agent hub", () => {
     agent = null;
     await gone;
 
-    expect(hub.is_connected("odin")).toBe(false);
+    expect(hub.is_connected("orbit")).toBe(false);
     expect(enrolment().last_seen_epoch).toBeGreaterThanOrEqual(Math.floor(Date.now() / 1000) - 1);
   });
 
   it("moves its built-in agent to the host the config names as the server's own", async () => {
     const local = new AgentHub(new AgentTokens(new Store(":memory:")), { local: { host: "local", agent: new LocalAgent(state_directory, { runner: command_runner }) } });
 
-    local.set_local_host("heimdall");
+    local.set_local_host("hearth");
 
-    expect(local.is_connected("heimdall")).toBe(true);
+    expect(local.is_connected("hearth")).toBe(true);
     expect(local.is_connected("local")).toBe(false);
-    expect(local.status("heimdall")).toMatchObject({ host: "heimdall", built_in: true });
+    expect(local.status("hearth")).toMatchObject({ host: "hearth", built_in: true });
   });
 });
 
@@ -291,13 +291,13 @@ describe("agent key login", () => {
   let key: { private_file: string; public_line: string };
 
   beforeEach(() => {
-    key = make_key(folder, "odin");
-    hub.set_agent_keys(new Map([["odin", key.public_line]]));
+    key = make_key(folder, "orbit");
+    hub.set_agent_keys(new Map([["orbit", key.public_line]]));
   });
 
   function start_key_agent(private_file = key.private_file): RunningAgent {
     agent = start_agent({
-      url, key_file: private_file, state_directory, host: "odin", agent_version: "test",
+      url, key_file: private_file, state_directory, host: "orbit", agent_version: "test",
       backoff_initial_in_milliseconds: 50, backoff_longest_in_milliseconds: 200, log: () => {},
     });
     return agent;
@@ -305,7 +305,7 @@ describe("agent key login", () => {
 
   // Opens a socket that names the host for a key login, with the first message the server sends.
   async function open_key_socket(): Promise<{ socket: WebSocket; challenge: { nonce: string } }> {
-    const socket = new WebSocket(url, { headers: { [key_host_header]: "odin" } } as unknown as string[]);
+    const socket = new WebSocket(url, { headers: { [key_host_header]: "orbit" } } as unknown as string[]);
     const first = new Promise<MessageEvent>((resolve) => socket.addEventListener("message", resolve, { once: true }));
     return { socket, challenge: JSON.parse(String((await first).data)) };
   }
@@ -314,14 +314,14 @@ describe("agent key login", () => {
     start_key_agent();
     await connected();
 
-    expect(hub.status("odin")).toMatchObject({ host: "odin", reported_host: "odin", login: "key" });
-    expect((await hub.run("odin", "echo signed in", { timeout_in_seconds: 5 })).stdout).toBe("signed in");
+    expect(hub.status("orbit")).toMatchObject({ host: "orbit", reported_host: "orbit", login: "key" });
+    expect((await hub.run("orbit", "echo signed in", { timeout_in_seconds: 5 })).stdout).toBe("signed in");
   });
 
   it("starts the agent process with X_BACKUPS_AGENT_KEY_FILE", async () => {
     const child = spawn(process.execPath, [agent_main], {
       env: {
-        ...process.env, X_BACKUPS_AGENT_URL: url, X_BACKUPS_AGENT_KEY_FILE: key.private_file, X_BACKUPS_AGENT_HOST: "odin",
+        ...process.env, X_BACKUPS_AGENT_URL: url, X_BACKUPS_AGENT_KEY_FILE: key.private_file, X_BACKUPS_AGENT_HOST: "orbit",
         X_BACKUPS_AGENT_STATE_DIR: state_directory,
       },
       stdio: "ignore",
@@ -330,7 +330,7 @@ describe("agent key login", () => {
 
     await connected();
 
-    expect(hub.status("odin")?.login).toBe("key");
+    expect(hub.status("orbit")?.login).toBe("key");
   });
 
   it("refuses an agent holding another key", async () => {
@@ -344,7 +344,7 @@ describe("agent key login", () => {
 
     hub.off("connect", listener);
     expect(connections).toBe(0);
-    expect(hub.is_connected("odin")).toBe(false);
+    expect(hub.is_connected("orbit")).toBe(false);
   });
 
   it("closes a socket whose hello carries a wrong signature, or none", async () => {
@@ -353,24 +353,24 @@ describe("agent key login", () => {
       expect(challenge).toMatchObject({ type: "challenge", nonce: expect.any(String) });
       const ended = new Promise<CloseEvent>((resolve) => socket.addEventListener("close", resolve, { once: true }));
 
-      socket.send(encode_message({ type: "hello", protocol: x_backups_app.protocol_version, host: "odin", agent_version: "test", runs: [], signature }, x_backups_app));
+      socket.send(encode_message({ type: "hello", protocol: x_backups_app.protocol_version, host: "orbit", agent_version: "test", runs: [], signature }, x_backups_app));
 
       expect((await ended).code).toBe(close_codes.bad_key);
-      expect(hub.is_connected("odin")).toBe(false);
+      expect(hub.is_connected("orbit")).toBe(false);
     }
   });
 
   it("refuses a key login for a host with no declared key", () => {
-    expect(hub.admit({ [key_host_header]: "thor" })).toEqual({ error: admission_refused, reason: "The key login named a host with no declared agent key." });
+    expect(hub.admit({ [key_host_header]: "tide" })).toEqual({ error: admission_refused, reason: "The key login named a host with no declared agent key." });
   });
 
   it("refuses a token login for a host with a declared key, even with a valid token", async () => {
     const token = readFileSync(token_file, "utf8").trim();
 
-    expect(hub.admit({ authorization: `Bearer ${token}` })).toEqual({ error: admission_refused, reason: "The token belongs to odin, which has a declared agent key and logs in with that key." });
+    expect(hub.admit({ authorization: `Bearer ${token}` })).toEqual({ error: admission_refused, reason: "The token belongs to orbit, which has a declared agent key and logs in with that key." });
     start_test_agent();
     await sleep(300);
-    expect(hub.is_connected("odin")).toBe(false);
+    expect(hub.is_connected("orbit")).toBe(false);
   });
 
   it("hangs up on an agent logged in with a token once its host's key is declared", async () => {
@@ -379,19 +379,19 @@ describe("agent key login", () => {
     await connected();
     const gone = new Promise((resolve) => hub.once("disconnect", resolve));
 
-    hub.set_agent_keys(new Map([["odin", key.public_line]]));
+    hub.set_agent_keys(new Map([["orbit", key.public_line]]));
 
     await gone;
     await sleep(300);
-    expect(hub.is_connected("odin")).toBe(false);
+    expect(hub.is_connected("orbit")).toBe(false);
   });
 
   it("keeps a key login when the host's token is replaced", async () => {
     start_key_agent();
     await connected();
 
-    hub.issue_token("odin");
+    hub.issue_token("orbit");
 
-    expect(hub.status("odin")?.login).toBe("key");
+    expect(hub.status("orbit")?.login).toBe("key");
   });
 });
