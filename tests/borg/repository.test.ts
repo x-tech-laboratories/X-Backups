@@ -358,7 +358,7 @@ describe("logging", () => {
   });
 
   it("points a publickey failure at ssh_key", () => {
-    const result = collect(make(), cmd_result(2, "", "Remote: borg@heimdall.technet: Permission denied (publickey)."));
+    const result = collect(make(), cmd_result(2, "", "Remote: borg@hearth.lan: Permission denied (publickey)."));
     expect(messages(result)).toContain("ssh_key");
     expect(messages(result)).not.toContain("require_sudo");
   });
@@ -801,7 +801,7 @@ describe("backup launch", () => {
 
   it("records no job when the preflight cannot run", () => {
     const harness = make(BACKUP_CFG);
-    const outcome = outcome_of(harness, "run_backup", [cmd_result(-1, "", "No agent is connected for odin.")]);
+    const outcome = outcome_of(harness, "run_backup", [cmd_result(-1, "", "No agent is connected for orbit.")]);
     harness.apply(outcome);
     expect(outcome.success).toBe(false);
     expect(harness.runs.recent()).toEqual([]);
@@ -810,10 +810,10 @@ describe("backup launch", () => {
   it("ends the job's record when the agent cannot start it", () => {
     const harness = make(BACKUP_CFG);
     const plan = long_run_of(harness, "run_backup");
-    const outcome = plan.read_start(plan.record(null), "No agent is connected for odin.");
+    const outcome = plan.read_start(plan.record(null), "No agent is connected for orbit.");
     expect(outcome.success).toBe(false);
     expect(harness.runs.running()).toBeNull();
-    expect(harness.runs.recent()[0]).toMatchObject({ state: "failed", error: "Could not start: No agent is connected for odin." });
+    expect(harness.runs.recent()[0]).toMatchObject({ state: "failed", error: "Could not start: No agent is connected for orbit." });
   });
 
   it("stores the launched command with the passphrase hidden", () => {
@@ -853,7 +853,7 @@ describe("backup polling", () => {
   it("leaves the job running, waiting for its agent, when the poll goes unanswered", () => {
     const harness = make(BACKUP_CFG);
     launch(harness);
-    const result = harness.repository.read_run_unreachable(harness.runs.running()!, "No agent is connected for odin.");
+    const result = harness.repository.read_run_unreachable(harness.runs.running()!, "No agent is connected for orbit.");
     expect(harness.runs.running()!.progress).toBe(WAITING_FOR_AGENT);
     expect(messages(result)).toContain("Could not poll");
     expect(result.status).toBeNull();
@@ -864,9 +864,9 @@ describe("backup polling", () => {
   it("marks a job its agent no longer knows as lost", () => {
     const harness = make(BACKUP_CFG);
     launch(harness);
-    const result = harness.repository.read_run_lost(harness.runs.running()!, "odin");
+    const result = harness.repository.read_run_lost(harness.runs.running()!, "orbit");
     expect(harness.runs.running()).toBeNull();
-    expect(harness.runs.recent()[0].error).toContain("Lost: the agent on odin no longer knows this run");
+    expect(harness.runs.recent()[0].error).toContain("Lost: the agent on orbit no longer knows this run");
     expect(result.status).toBe("failed");
   });
 
@@ -1230,11 +1230,11 @@ describe("prune preview", () => {
   });
 
   it("is a dry run with the configured policy", () => {
-    const command = command_of(make({ ...BASE_CFG, keep_daily: 7, keep_within: "6H", archive_prefix: "odin" }), "prune_preview");
+    const command = command_of(make({ ...BASE_CFG, keep_daily: 7, keep_within: "6H", archive_prefix: "orbit" }), "prune_preview");
     expect(command).toContain("prune --dry-run --list");
     expect(command).toContain("--keep-daily 7");
     expect(command).toContain("--keep-within 6H");
-    expect(command).toContain("--glob-archives 'odin-*'");
+    expect(command).toContain("--glob-archives 'orbit-*'");
   });
 
   it("lists what would go", () => {
@@ -1499,9 +1499,9 @@ describe("purge", () => {
   it("covers every archive unless purge_match is set", () => {
     const everything = unquoted(command_of(make(PURGE_CFG), "purge_excluded"));
     expect(everything).toContain("--glob-archives *.recreate");
-    expect(everything).not.toContain("--glob-archives Odin-*");
-    const scoped = unquoted(command_of(make({ ...PURGE_CFG, purge_match: "Odin-*" }), "purge_excluded"));
-    expect(scoped).toContain("recreate --info --stats --progress --glob-archives Odin-*");
+    expect(everything).not.toContain("--glob-archives Orbit-*");
+    const scoped = unquoted(command_of(make({ ...PURGE_CFG, purge_match: "Orbit-*" }), "purge_excluded"));
+    expect(scoped).toContain("recreate --info --stats --progress --glob-archives Orbit-*");
   });
 
   it("previews with a dry run listing only excluded items", () => {
@@ -1521,7 +1521,7 @@ describe("purge", () => {
   });
 
   it("turns Processing lines into the summary", () => {
-    expect(progress_from_lines(["Processing Odin-2026-07-23", "0 B O 0 B C 0 B D 0 N src"])).toBe("Processing Odin-2026-07-23");
+    expect(progress_from_lines(["Processing Orbit-2026-07-23", "0 B O 0 B C 0 B D 0 N src"])).toBe("Processing Orbit-2026-07-23");
   });
 });
 
@@ -1792,11 +1792,11 @@ describe("backup chain", () => {
   });
 
   it("checks only the target's own archives", () => {
-    const repository = new BorgRepository("web", { ...BACKUP_CFG }, { list_match: "web-odin-????-??-??T*", repository_actions_on: "web:thor:disk" });
+    const repository = new BorgRepository("web", { ...BACKUP_CFG }, { list_match: "web-orbit-????-??-??T*", repository_actions_on: "web:tide:disk" });
     repository.runs = new MemoryRunStore();
     const plan = repository.check_own_archives() as LongRunPlan;
     expect(plan.kind).toBe("check-archives");
-    expect(unquoted(plan.command)).toContain("check --progress --archives-only --glob-archives web-odin-????-??-??T*");
+    expect(unquoted(plan.command)).toContain("check --progress --archives-only --glob-archives web-orbit-????-??-??T*");
     expect(repository.check_repo("repository")).toMatchObject({ success: false });
   });
 
@@ -2025,19 +2025,19 @@ describe("borg 2", () => {
   });
 
   it("purges with borg 2's match patterns and previews its - flag", () => {
-    const harness = make({ ...BORG2_CFG, purge_match: "Odin-*" });
+    const harness = make({ ...BORG2_CFG, purge_match: "Orbit-*" });
     const purge = unquoted(command_of(harness, "purge_excluded"));
     expect(purge).toContain("delete -a sh:*.recreate -r");
-    expect(purge).toContain("recreate --info --stats --progress -a sh:Odin-*");
+    expect(purge).toContain("recreate --info --stats --progress -a sh:Orbit-*");
     const preview = command_of(harness, "purge_preview");
     expect(preview).toContain("--filter=-");
     expect(preview).toContain("awk -v flag=");
   });
 
   it("keeps the top-most excluded path from borg 2's preview", () => {
-    const input = "Processing Odin-1 abc\n- home/.cache\n- home/.cache/x\n+ etc\n__x_backups_rc=0\n";
+    const input = "Processing Orbit-1 abc\n- home/.cache\n- home/.cache/x\n+ etc\n__x_backups_rc=0\n";
     const result = spawnSync("sh", ["-c", topmost_excluded("-")], { input, encoding: "utf8" });
-    expect(result.stdout).toBe("Processing Odin-1 abc\n- home/.cache\n+ etc\n");
+    expect(result.stdout).toBe("Processing Orbit-1 abc\n- home/.cache\n+ etc\n");
     expect(result.status).toBe(0);
   });
 

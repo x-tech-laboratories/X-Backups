@@ -17,7 +17,7 @@ import { FakeAgent } from "./agents/fake_agent.ts";
 const LIST = JSON.stringify({ archives: [{ name: "a1", time: "2026-10-01T10:00:00" }] });
 
 const CONFIG: Config = {
-  repositories: ["odin", "thor"].map((name) => ({
+  repositories: ["orbit", "tide"].map((name) => ({
     name, host: null, interval_in_seconds: 3600, borg: { repo: `/srv/${name}`, collect_stats: false, source_paths: ["/etc"] },
     source: "declared" as const,
   })),
@@ -71,8 +71,8 @@ describe("roles", () => {
     const viewer = await add_user(admin, "vera", "viewer");
 
     expect((await call("GET", "/api/repositories", viewer)).statusCode).toBe(200);
-    expect((await call("POST", "/api/repositories/odin/actions/run_backup", viewer)).statusCode).toBe(403);
-    expect((await call("GET", "/api/repositories/odin/browse?archive=a1", viewer)).statusCode).toBe(403);
+    expect((await call("POST", "/api/repositories/orbit/actions/run_backup", viewer)).statusCode).toBe(403);
+    expect((await call("GET", "/api/repositories/orbit/browse?archive=a1", viewer)).statusCode).toBe(403);
     expect((await call("GET", "/api/users", viewer)).statusCode).toBe(403);
     expect((await call("GET", "/api/me", viewer)).json()).toMatchObject({ name: "vera", role: "viewer" });
   });
@@ -81,14 +81,14 @@ describe("roles", () => {
     const admin = await login("admin", "declared admin pass");
     const operator = await add_user(admin, "otto", "operator");
 
-    expect((await call("POST", "/api/repositories/odin/actions/run_backup", operator)).json().success).toBe(true);
+    expect((await call("POST", "/api/repositories/orbit/actions/run_backup", operator)).json().success).toBe(true);
     expect((await call("GET", "/api/users", operator)).statusCode).toBe(403);
     expect((await call("GET", "/api/hosts", operator)).statusCode).toBe(200);
     expect((await call("POST", "/api/hosts/local/token", operator)).statusCode).toBe(403);
-    expect((await call("POST", "/api/config/hosts", operator, { name: "thor" })).statusCode).toBe(403);
-    expect((await call("DELETE", "/api/config/hosts/thor", operator)).statusCode).toBe(403);
+    expect((await call("POST", "/api/config/hosts", operator, { name: "tide" })).statusCode).toBe(403);
+    expect((await call("DELETE", "/api/config/hosts/tide", operator)).statusCode).toBe(403);
     expect((await call("DELETE", "/api/hosts/local/token", operator)).statusCode).toBe(403);
-    const events = (await call("GET", "/api/events/history?repository=odin", operator)).json();
+    const events = (await call("GET", "/api/events/history?repository=orbit", operator)).json();
     expect(events.some((event: { message: string }) => event.message === "otto asked for run backup")).toBe(true);
   });
 
@@ -107,14 +107,14 @@ describe("roles", () => {
 
 // ── Job access ───────────────────────────────────────────────────────────────
 
-// Two jobs share the repository vault, polled from thor, this server; media on thor has no job and is only watched.
+// Two jobs share the repository vault, polled from tide, this server; media on tide has no job and is only watched.
 const SHARED = JSON.stringify({
-  hosts: [{ name: "odin", address: "odin.lan" }, { name: "thor" }, { name: "nas", kind: "storage-only", address: "nas.lan" }],
+  hosts: [{ name: "orbit", address: "orbit.lan" }, { name: "tide" }, { name: "nas", kind: "storage-only", address: "nas.lan" }],
   repositories: [
-    { name: "vault", host: "nas", repo: "ssh://borg@nas.lan/srv/vault", poll_via: "thor" },
-    { name: "media", host: "thor", repo: "/srv/media" },
+    { name: "vault", host: "nas", repo: "ssh://borg@nas.lan/srv/vault", poll_via: "tide" },
+    { name: "media", host: "tide", repo: "/srv/media" },
   ],
-  sources: [{ name: "home", host: "odin", source_paths: ["/home"] }, { name: "maildir", host: "thor", source_paths: ["/var/mail"] }],
+  sources: [{ name: "home", host: "orbit", source_paths: ["/home"] }, { name: "maildir", host: "tide", source_paths: ["/var/mail"] }],
   jobs: [{ name: "nightly", sources: ["home"], repositories: ["vault"] }, { name: "mail", sources: ["maildir"], repositories: ["vault"] }],
 });
 
@@ -131,15 +131,15 @@ const ids = (response: { json: () => unknown }) => (response.json() as { id?: st
 describe("job access", () => {
   it("shows a user granted a flat entry's job only its target, runs and events", async () => {
     const admin = await login("admin", "declared admin pass");
-    await call("POST", "/api/repositories/thor/actions/run_backup", admin);
-    const limited = await add_user(admin, "lena", "operator", [{ job: "odin" }]);
+    await call("POST", "/api/repositories/tide/actions/run_backup", admin);
+    const limited = await add_user(admin, "lena", "operator", [{ job: "orbit" }]);
 
-    expect(ids(await call("GET", "/api/repositories", limited))).toEqual(["odin"]);
-    expect((await call("GET", "/api/map", limited)).json().repositories.map((repository: { id: string }) => repository.id)).toEqual(["odin"]);
-    expect((await call("GET", "/api/repositories/thor", limited)).statusCode).toBe(404);
-    expect((await call("POST", "/api/repositories/thor/actions/run_backup", limited)).statusCode).toBe(404);
+    expect(ids(await call("GET", "/api/repositories", limited))).toEqual(["orbit"]);
+    expect((await call("GET", "/api/map", limited)).json().repositories.map((repository: { id: string }) => repository.id)).toEqual(["orbit"]);
+    expect((await call("GET", "/api/repositories/tide", limited)).statusCode).toBe(404);
+    expect((await call("POST", "/api/repositories/tide/actions/run_backup", limited)).statusCode).toBe(404);
     expect((await call("GET", "/api/runs", limited)).json()).toEqual([]);
-    expect((await call("GET", "/api/events/history", limited)).json().every((event: { target_id: string }) => event.target_id === "odin")).toBe(true);
+    expect((await call("GET", "/api/events/history", limited)).json().every((event: { target_id: string }) => event.target_id === "orbit")).toBe(true);
     const [run] = (await call("GET", "/api/runs", admin)).json();
     expect((await call("GET", `/api/runs/${run.id}`, limited)).statusCode).toBe(404);
   });
@@ -147,20 +147,20 @@ describe("job access", () => {
   it("shows a job's targets, its repository's own runs and the hosts it uses, but not a sharing job's targets", async () => {
     await rebuild(parse_config(SHARED, "test.json"));
     const admin = await login("admin", "declared admin pass");
-    const mail_runs = store.runs_for({ target_id: "mail:thor:vault", host: "thor", job: "mail", repository: "vault" });
+    const mail_runs = store.runs_for({ target_id: "mail:tide:vault", host: "tide", job: "mail", repository: "vault" });
     mail_runs.finish(mail_runs.create("backup", "borg create"), "succeeded", { exit_code: 0 });
-    expect((await call("POST", "/api/repositories/mail:thor:vault/actions/compact_repo", admin)).json().success).toBe(true);
+    expect((await call("POST", "/api/repositories/mail:tide:vault/actions/compact_repo", admin)).json().success).toBe(true);
     const vic = await add_user(admin, "vic", "operator", [{ job: "nightly" }]);
 
     const shown = (await call("GET", "/api/repositories", vic)).json();
-    expect(shown.map((target: { id: string }) => target.id)).toEqual(["nightly:odin:vault"]);
-    expect(shown[0]).toMatchObject({ host: "odin", job: "nightly", repository: "vault" });
-    expect((await call("GET", "/api/repositories/mail:thor:vault", vic)).statusCode).toBe(404);
-    expect(ids(await call("GET", "/api/hosts", vic))).toEqual(["odin", "nas"]);
+    expect(shown.map((target: { id: string }) => target.id)).toEqual(["nightly:orbit:vault"]);
+    expect(shown[0]).toMatchObject({ host: "orbit", job: "nightly", repository: "vault" });
+    expect((await call("GET", "/api/repositories/mail:tide:vault", vic)).statusCode).toBe(404);
+    expect(ids(await call("GET", "/api/hosts", vic))).toEqual(["orbit", "nas"]);
     const runs = (await call("GET", "/api/runs", vic)).json();
     expect(runs.map((run: { kind: string }) => run.kind)).toEqual(["compact"]);
     expect((await call("GET", `/api/runs/${runs[0].id}`, vic)).statusCode).toBe(200);
-    expect((await call("GET", "/api/events/history", vic)).json().every((event: { target_id: string }) => event.target_id === "nightly:odin:vault")).toBe(true);
+    expect((await call("GET", "/api/events/history", vic)).json().every((event: { target_id: string }) => event.target_id === "nightly:orbit:vault")).toBe(true);
   });
 
   it("lets only an admin or a user seeing every job writing there act on the whole repository", async () => {
@@ -169,15 +169,15 @@ describe("job access", () => {
     const vic = await add_user(admin, "vic", "operator", [{ job: "nightly" }]);
     const bea = await add_user(admin, "bea", "operator", [{ job: "nightly" }, { job: "mail" }]);
 
-    const refused = await call("POST", "/api/repositories/nightly:odin:vault/actions/compact_repo", vic);
+    const refused = await call("POST", "/api/repositories/nightly:orbit:vault/actions/compact_repo", vic);
     expect(refused.statusCode).toBe(403);
     expect(refused.json().error).toContain("every job writing there");
-    expect((await call("POST", "/api/repositories/nightly:odin:vault/actions/break_lock", vic)).statusCode).toBe(403);
-    expect((await call("POST", "/api/repositories/nightly:odin:vault/actions/delete_archive", vic, { archive: "a1" })).statusCode).toBe(403);
-    expect((await call("POST", "/api/repositories/nightly:odin:vault/actions/prune_preview", vic)).statusCode).toBe(200);
+    expect((await call("POST", "/api/repositories/nightly:orbit:vault/actions/break_lock", vic)).statusCode).toBe(403);
+    expect((await call("POST", "/api/repositories/nightly:orbit:vault/actions/delete_archive", vic, { archive: "a1" })).statusCode).toBe(403);
+    expect((await call("POST", "/api/repositories/nightly:orbit:vault/actions/prune_preview", vic)).statusCode).toBe(200);
 
-    expect((await call("POST", "/api/repositories/mail:thor:vault/actions/compact_repo", bea)).json().success).toBe(true);
-    expect((await call("GET", "/api/repositories/mail:thor:vault", bea)).json().actions.map((action: { action_id: string }) => action.action_id)).toContain("compact_repo");
+    expect((await call("POST", "/api/repositories/mail:tide:vault/actions/compact_repo", bea)).json().success).toBe(true);
+    expect((await call("GET", "/api/repositories/mail:tide:vault", bea)).json().actions.map((action: { action_id: string }) => action.action_id)).toContain("compact_repo");
     const [compact] = (await call("GET", "/api/runs", vic)).json();
     expect((await call("POST", `/api/runs/${compact.id}/cancel`, vic)).statusCode).toBe(403);
     expect((await call("POST", `/api/runs/${compact.id}/cancel`, bea)).statusCode).toBe(200);
@@ -201,7 +201,7 @@ describe("job access", () => {
     expect(disabled.json()).toMatchObject({ id: "repository:vault:check:repository", enabled: false });
     const ran = await call("POST", "/api/tasks/job:nightly:check:archives/run", vic);
     expect(ran.statusCode).toBe(202);
-    expect(ran.json()).toEqual({ id: "job:nightly:check:archives", targets: ["nightly:odin:vault"] });
+    expect(ran.json()).toEqual({ id: "job:nightly:check:archives", targets: ["nightly:orbit:vault"] });
   });
 
   it("shows only the jobs, sources and writers a user sees", async () => {
@@ -214,11 +214,11 @@ describe("job access", () => {
     expect((await call("GET", "/api/jobs/nightly", vic)).json().tasks.map((task: { id: string }) => task.id)).toEqual(["job:nightly:backup", "job:nightly:check:archives"]);
     expect(ids(await call("GET", "/api/sources", vic))).toEqual(["home"]);
     expect((await call("GET", "/api/sources/maildir", vic)).statusCode).toBe(404);
-    const vault = (await call("GET", "/api/repositories/nightly:odin:vault", vic)).json();
+    const vault = (await call("GET", "/api/repositories/nightly:orbit:vault", vic)).json();
     expect(vault.writers).toEqual(["nightly"]);
     expect(vault.repository_targets).toEqual([]);
     expect(vault.tasks.map((task: { id: string }) => task.id)).toEqual(["repository:vault:compact", "repository:vault:check:repository"]);
-    expect((await call("GET", "/api/repositories/nightly:odin:vault", admin)).json().writers).toEqual(["nightly", "mail"]);
+    expect((await call("GET", "/api/repositories/nightly:orbit:vault", admin)).json().writers).toEqual(["nightly", "mail"]);
   });
 
   it("shows a repository no job writes to through its own grant", async () => {
@@ -227,7 +227,7 @@ describe("job access", () => {
     const wes = await add_user(admin, "wes", "operator", [{ repository: "media" }]);
 
     expect(ids(await call("GET", "/api/repositories", wes))).toEqual(["media"]);
-    expect(ids(await call("GET", "/api/hosts", wes))).toEqual(["thor"]);
+    expect(ids(await call("GET", "/api/hosts", wes))).toEqual(["tide"]);
     expect((await call("GET", "/api/repositories/media", wes)).json().actions.map((action: { action_id: string }) => action.action_id)).toContain("compact_repo");
     expect((await call("POST", "/api/repositories/media/actions/compact_repo", wes)).json().success).toBe(true);
   });
@@ -274,15 +274,15 @@ describe("signing in", () => {
 describe("tokens and metrics", () => {
   it("lets a token read and scrape metrics but change nothing", async () => {
     const admin = await login("admin", "declared admin pass");
-    await poller.poll("odin");
+    await poller.poll("orbit");
     const { token } = (await call("POST", "/api/account/tokens", admin, { name: "prometheus", read_only: true })).json();
     const bearer = { authorization: `Bearer ${token}` };
 
     expect((await app.inject({ method: "GET", url: "/api/repositories", headers: bearer })).statusCode).toBe(200);
-    expect((await app.inject({ method: "POST", url: "/api/repositories/odin/poll", headers: bearer })).statusCode).toBe(403);
+    expect((await app.inject({ method: "POST", url: "/api/repositories/orbit/poll", headers: bearer })).statusCode).toBe(403);
     expect((await app.inject({ method: "GET", url: "/api/account/sessions", headers: bearer })).statusCode).toBe(403);
     const metrics = await app.inject({ method: "GET", url: "/metrics", headers: bearer });
-    expect(metrics.body).toContain('x_backups_archives{repository="odin",host="local"} 1');
+    expect(metrics.body).toContain('x_backups_archives{repository="orbit",host="local"} 1');
     expect((await app.inject({ method: "GET", url: "/metrics" })).statusCode).toBe(401);
   });
 });

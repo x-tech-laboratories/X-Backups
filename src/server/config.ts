@@ -783,7 +783,7 @@ function job_target(job: JobEntity, host: HostEntity, sources: SourceEntity[], r
     id,
     archive_prefix,
   };
-  // The stamp's shape keeps job web on host odin from matching the archives of host odin-2.
+  // The stamp's shape keeps job web on host orbit from matching the archives of host orbit-2.
   borg.prune_match ??= `${archive_prefix}-????-??-??T*`;
   fill_defaults(borg, defaults);
   check_buildable(id, borg, (problem) => {

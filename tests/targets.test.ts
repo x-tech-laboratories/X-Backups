@@ -10,9 +10,9 @@ import {
 import { make_key } from "./agents/test_keys.ts";
 
 const hosts = [
-  { name: "odin", address: "odin.technet", require_sudo: true },
-  { name: "thor", address: "thor.technet" },
-  { name: "storage", kind: "storage-only", address: "storage.technet" },
+  { name: "orbit", address: "orbit.lan", require_sudo: true },
+  { name: "tide", address: "tide.lan" },
+  { name: "storage", kind: "storage-only", address: "storage.lan" },
 ];
 
 const key_folder = mkdtempSync(join(tmpdir(), "x-backups-target-keys-"));
@@ -30,73 +30,73 @@ function built(target: RepositoryConfig): BorgRepository {
 describe("job targets", () => {
   const config = parse({
     repositories: [
-      { name: "offsite", host: "storage", repo: "ssh://borg@storage.technet/./shared", repo_by_host: { thor: "ssh://borg@storage.technet/./thor" }, poll_via: "thor" },
-      { name: "disk", host: "odin", repo: "/srv/borg", repo_by_host: { thor: "ssh://borg@odin.technet//srv/borg" }, interval: "10m" },
+      { name: "offsite", host: "storage", repo: "ssh://borg@storage.lan/./shared", repo_by_host: { tide: "ssh://borg@storage.lan/./tide" }, poll_via: "tide" },
+      { name: "disk", host: "orbit", repo: "/srv/borg", repo_by_host: { tide: "ssh://borg@orbit.lan//srv/borg" }, interval: "10m" },
     ],
     sources: [
-      { name: "home", host: "odin", source_paths: ["/home"], exclude: ["*.tmp"] },
-      { name: "etc", host: "odin", source_paths: "/etc", exclude: ["*.tmp", "*.bak"] },
-      { name: "media", host: "thor", source_paths: ["/srv/media"] },
+      { name: "home", host: "orbit", source_paths: ["/home"], exclude: ["*.tmp"] },
+      { name: "etc", host: "orbit", source_paths: "/etc", exclude: ["*.tmp", "*.bak"] },
+      { name: "media", host: "tide", source_paths: ["/srv/media"] },
     ],
     jobs: [{ name: "nightly", sources: ["home", "etc", "media"], repositories: ["offsite", "disk"], keep_daily: 7 }],
   });
 
   it("builds one target per source host and repository", () => {
     expect(config.repositories.map((target) => target.name)).toEqual([
-      "nightly:odin:offsite", "nightly:odin:disk", "nightly:thor:offsite", "nightly:thor:disk",
+      "nightly:orbit:offsite", "nightly:orbit:disk", "nightly:tide:offsite", "nightly:tide:disk",
     ]);
     expect(config.repositories[0]).toMatchObject({
-      host: "odin.technet", interval_in_seconds: 3600,
-      target: { job: "nightly", host: "odin", repository: "offsite", sources: ["home", "etc"] },
+      host: "orbit.lan", interval_in_seconds: 3600,
+      target: { job: "nightly", host: "orbit", repository: "offsite", sources: ["home", "etc"] },
     });
     expect(config.repositories[1].interval_in_seconds).toBe(600);
   });
 
   it("merges the sources on one host and takes each entity's fields", () => {
-    const [odin_offsite] = config.repositories;
-    expect(odin_offsite.borg).toMatchObject({
-      id: "nightly:odin:offsite", repo: "ssh://borg@storage.technet/./shared", require_sudo: true, keep_daily: 7,
+    const [orbit_offsite] = config.repositories;
+    expect(orbit_offsite.borg).toMatchObject({
+      id: "nightly:orbit:offsite", repo: "ssh://borg@storage.lan/./shared", require_sudo: true, keep_daily: 7,
       source_paths: ["/home", "/etc"], exclude: ["*.tmp", "*.bak"],
     });
   });
 
   it("gives each client host its own URL where the repository names one", () => {
-    expect(config.repositories[2].borg.repo).toBe("ssh://borg@storage.technet/./thor");
+    expect(config.repositories[2].borg.repo).toBe("ssh://borg@storage.lan/./tide");
     expect(config.repositories[2].borg.require_sudo).toBeUndefined();
   });
 
   it("names archives by job and host, and prunes and lists only those", () => {
     const repository = built(config.repositories[0]);
-    expect(repository.default_archive_name()).toMatch(/^nightly-odin-\d{4}-\d\d-\d\dT/);
-    expect(repository.prune_match).toBe("nightly-odin-????-??-??T*");
-    expect(repository.list_command()).toContain("--glob-archives 'nightly-odin-????-??-??T*'");
+    expect(repository.default_archive_name()).toMatch(/^nightly-orbit-\d{4}-\d\d-\d\dT/);
+    expect(repository.prune_match).toBe("nightly-orbit-????-??-??T*");
+    expect(repository.list_command()).toContain("--glob-archives 'nightly-orbit-????-??-??T*'");
 
     const borg2 = parse({
-      repositories: [{ name: "disk", host: "odin", repo: "/srv/borg", borg_version: 2 }],
-      sources: [{ name: "home", host: "odin", source_paths: ["/home"] }],
+      repositories: [{ name: "disk", host: "orbit", repo: "/srv/borg", borg_version: 2 }],
+      sources: [{ name: "home", host: "orbit", source_paths: ["/home"] }],
       jobs: [{ name: "daily", archive_prefix: "laptop", sources: ["home"], repositories: ["disk"] }],
     });
     const target = built(borg2.repositories[0]);
-    expect(target.default_archive_name()).toMatch(/^laptop-odin-/);
-    expect(target.list_command()).toContain("-a 'sh:laptop-odin-????-??-??T*'");
+    expect(target.default_archive_name()).toMatch(/^laptop-orbit-/);
+    expect(target.list_command()).toContain("-a 'sh:laptop-orbit-????-??-??T*'");
   });
 
   it("offers compact and check once per repository, from the target polling from poll_via", () => {
     const offsite = config.entities!.repositories.find((repository) => repository.name === "offsite")!;
-    expect(offsite.actions_target).toBe("nightly:thor:offsite");
-    expect(offsite.targets).toEqual(["nightly:odin:offsite", "nightly:thor:offsite"]);
+    expect(offsite.actions_target).toBe("nightly:tide:offsite");
+    expect(offsite.targets).toEqual(["nightly:orbit:offsite", "nightly:tide:offsite"]);
 
-    const odin = built(config.repositories[0]);
-    const thor = built(config.repositories[2]);
-    expect(odin.get_actions().map((action) => action.action_id)).not.toContain("compact_repo");
-    expect(thor.get_actions().map((action) => action.action_id)).toContain("compact_repo");
-    expect(odin.compact_repo()).toMatchObject({ success: false, content: expect.stringContaining("nightly:thor:offsite") });
+    const orbit = built(config.repositories[0]);
+    const tide = built(config.repositories[2]);
+    expect(orbit.get_actions().map((action) => action.action_id)).not.toContain("compact_repo");
+    expect(tide.get_actions().map((action) => action.action_id)).toContain("compact_repo");
+    expect(orbit.compact_repo()).toMatchObject({ success: false, content: expect.stringContaining("nightly:tide:offsite") });
   });
 
   it("turns compact_after_backup into the repository's compact task, run once from the target offering its actions", () => {
     const compacting = parse({
-      repositories: [{ name: "disk", host: "odin", repo: "/srv/borg", repo_by_host: { thor: "ssh://borg@odin.technet//srv/borg" } }],
-      sources: [{ name: "home", host: "odin", source_paths: ["/home"] }, { name: "media", host: "thor", source_paths: ["/srv/media"] }],
+      repositories: [{ name: "disk", host: "orbit", repo: "/srv/borg", repo_by_host: { tide: "ssh://borg@orbit.lan//srv/borg" } }],
+      sources: [{ name: "home", host: "orbit", source_paths: ["/home"] }, { name: "media", host: "tide", source_paths: ["/srv/media"] }],
       jobs: [{ name: "nightly", sources: ["home", "media"], repositories: ["disk"], compact_after_backup: true }],
     });
     const backup_command = (target: RepositoryConfig) => {
@@ -106,7 +106,7 @@ describe("job targets", () => {
 
     expect(backup_command(compacting.repositories[0])).not.toContain("compact --progress");
     expect(compacting.entities!.repositories[0]).toMatchObject({
-      actions_target: "nightly:odin:disk", tasks: { compact: { after: "backup", enabled: true, origin: "translated" } },
+      actions_target: "nightly:orbit:disk", tasks: { compact: { after: "backup", enabled: true, origin: "translated" } },
     });
   });
 });
@@ -115,39 +115,39 @@ describe("job targets", () => {
 
 describe("repositories no job writes to", () => {
   it("are still watched, from their own managed host", () => {
-    const config = parse({ repositories: [{ name: "borgmatic", host: "odin", id: "odin-borgmatic", repo: "/srv/borgmatic", max_age: "2d" }] });
+    const config = parse({ repositories: [{ name: "borgmatic", host: "orbit", id: "orbit-borgmatic", repo: "/srv/borgmatic", max_age: "2d" }] });
 
     expect(config.repositories).toHaveLength(1);
     expect(config.repositories[0]).toMatchObject({
-      name: "borgmatic", host: "odin.technet", borg: { id: "odin-borgmatic", max_age: "2d" }, target: { job: null, host: "odin", sources: [] },
+      name: "borgmatic", host: "orbit.lan", borg: { id: "orbit-borgmatic", max_age: "2d" }, target: { job: null, host: "orbit", sources: [] },
     });
     expect(built(config.repositories[0]).get_actions().map((action) => action.action_id)).not.toContain("run_backup");
   });
 
   it("on a storage host are polled via the host poll_via names", () => {
-    expect(() => parse({ repositories: [{ name: "offsite", host: "storage", repo: "ssh://storage.technet/./x" }] })).toThrow("poll_via must name");
-    const config = parse({ repositories: [{ name: "offsite", host: "storage", repo: "ssh://storage.technet/./x", poll_via: "thor" }] });
-    expect(config.repositories[0]).toMatchObject({ host: "thor.technet", target: { host: "thor" } });
+    expect(() => parse({ repositories: [{ name: "offsite", host: "storage", repo: "ssh://storage.lan/./x" }] })).toThrow("poll_via must name");
+    const config = parse({ repositories: [{ name: "offsite", host: "storage", repo: "ssh://storage.lan/./x", poll_via: "tide" }] });
+    expect(config.repositories[0]).toMatchObject({ host: "tide.lan", target: { host: "tide" } });
   });
 
   it("refuse a folder path from a host other than their own, unless repo_by_host gives that host a URL", () => {
-    const disk = { name: "disk", host: "odin", repo: "/srv/borg" };
-    const home = { name: "home", host: "thor", source_paths: ["/home"] };
+    const disk = { name: "disk", host: "orbit", repo: "/srv/borg" };
+    const home = { name: "home", host: "tide", source_paths: ["/home"] };
     const job = { name: "web", sources: ["home"], repositories: ["disk"] };
 
-    expect(() => parse({ repositories: [disk], sources: [home], jobs: [job] })).toThrow("/srv/borg is a folder on 'odin', which 'thor' cannot reach");
-    expect(() => parse({ repositories: [{ ...disk, poll_via: "thor" }] })).toThrow("which 'thor' cannot reach");
-    const config = parse({ repositories: [{ ...disk, repo_by_host: { thor: "ssh://borg@odin.technet//srv/borg" } }], sources: [home], jobs: [job] });
-    expect(config.repositories.find((target) => target.target?.job === "web")!.borg.repo).toBe("ssh://borg@odin.technet//srv/borg");
+    expect(() => parse({ repositories: [disk], sources: [home], jobs: [job] })).toThrow("/srv/borg is a folder on 'orbit', which 'tide' cannot reach");
+    expect(() => parse({ repositories: [{ ...disk, poll_via: "tide" }] })).toThrow("which 'tide' cannot reach");
+    const config = parse({ repositories: [{ ...disk, repo_by_host: { tide: "ssh://borg@orbit.lan//srv/borg" } }], sources: [home], jobs: [job] });
+    expect(config.repositories.find((target) => target.target?.job === "web")!.borg.repo).toBe("ssh://borg@orbit.lan//srv/borg");
   });
 
   it("use the job's freshness, not their own, once a job writes to them", () => {
     const config = parse({
-      repositories: [{ name: "disk", host: "odin", repo: "/srv/borg", max_age: "9d" }],
-      sources: [{ name: "home", host: "odin", source_paths: ["/home"] }],
+      repositories: [{ name: "disk", host: "orbit", repo: "/srv/borg", max_age: "9d" }],
+      sources: [{ name: "home", host: "orbit", source_paths: ["/home"] }],
       jobs: [{ name: "daily", sources: ["home"], repositories: ["disk"], max_age: "2d" }],
     });
-    expect(config.repositories.map((target) => [target.name, target.borg.max_age])).toEqual([["daily:odin:disk", "2d"]]);
+    expect(config.repositories.map((target) => [target.name, target.borg.max_age])).toEqual([["daily:orbit:disk", "2d"]]);
   });
 });
 
@@ -155,42 +155,42 @@ describe("repositories no job writes to", () => {
 
 describe("flat entries", () => {
   it("expand into a host, a repository, a source and a job, keeping the entry as the target", () => {
-    const entry = { name: "laptop", host: "odin.technet", ssh_user: "backup", repo: "ssh://borg@heimdall.technet/./laptop", source_paths: ["/home"], keep_daily: 7 };
+    const entry = { name: "laptop", host: "orbit.lan", ssh_user: "backup", repo: "ssh://borg@hearth.lan/./laptop", source_paths: ["/home"], keep_daily: 7 };
     const config = parse_config(JSON.stringify({ repositories: [entry, { name: "local", repo: "/srv/local" }] }), "test.json");
 
     expect(config.repositories.map((target) => [target.name, target.borg.archive_prefix ?? null])).toEqual([["laptop", null], ["local", null]]);
     expect(config.repositories[0].borg).toEqual({ repo: entry.repo, source_paths: ["/home"], keep_daily: 7 });
     expect(config.entities!.hosts.map((host) => [host.name, host.kind, host.address])).toEqual([
-      ["odin.technet", "managed", "odin.technet"], ["heimdall.technet", "storage-only", "heimdall.technet"], ["local", "managed", null],
+      ["orbit.lan", "managed", "orbit.lan"], ["hearth.lan", "storage-only", "hearth.lan"], ["local", "managed", null],
     ]);
-    expect(config.entities!.repositories[0]).toMatchObject({ name: "laptop", host: "heimdall.technet", poll_via: "odin.technet" });
+    expect(config.entities!.repositories[0]).toMatchObject({ name: "laptop", host: "hearth.lan", poll_via: "orbit.lan" });
     expect(config.entities!.sources.map((source) => source.name)).toEqual(["laptop"]);
     expect(config.entities!.jobs.map((job) => [job.name, job.sources])).toEqual([["laptop", ["laptop"]], ["local", []]]);
   });
 
   it("reads a repository on a written host as flat when it holds another entity's fields", () => {
-    const config = parse({ repositories: [{ name: "old", host: "odin", repo: "/srv/old", source_paths: ["/etc"] }] });
-    expect(config.repositories[0]).toMatchObject({ name: "old", host: "odin", borg: { source_paths: ["/etc"] } });
-    expect(config.entities!.hosts.find((host) => host.name === "odin")!.address).toBe("odin.technet");
+    const config = parse({ repositories: [{ name: "old", host: "orbit", repo: "/srv/old", source_paths: ["/etc"] }] });
+    expect(config.repositories[0]).toMatchObject({ name: "old", host: "orbit", borg: { source_paths: ["/etc"] } });
+    expect(config.entities!.hosts.find((host) => host.name === "orbit")!.address).toBe("orbit.lan");
   });
 
   it("run on the written host their host names, keeping its key and kind, and stay flat", () => {
-    const keys = { heimdall: make_key(key_folder, "heimdall").public_line, odin: make_key(key_folder, "odin").public_line };
+    const keys = { hearth: make_key(key_folder, "hearth").public_line, orbit: make_key(key_folder, "orbit").public_line };
     const shared = {
       ssh_user: "x-backups-access", require_sudo: true, cache_dir: "/var/cache/x-backups-borg", job_lock: "/run/x-backups-borg.lock",
       archive_prefix: "backup", prune_after_backup: true, compact_after_backup: true, keep_daily: 7,
     };
     const repositories = [
-      { ...shared, name: "heimdall-on-disk", host: "heimdall.technet", source_paths: ["/Storage/Services"], repo: "/Storage/Files/Backups/Server/Borgmatic" },
-      { ...shared, name: "heimdall-ragnarok", host: "heimdall.technet", source_paths: ["/Storage/Services"], repo: "ssh://borg@ragnarok.technet/Storage/Backups/Server" },
+      { ...shared, name: "hearth-on-disk", host: "hearth.lan", source_paths: ["/Storage/Services"], repo: "/Storage/Files/Backups/Server/Borgmatic" },
+      { ...shared, name: "hearth-ridge", host: "hearth.lan", source_paths: ["/Storage/Services"], repo: "ssh://borg@ridge.lan/Storage/Backups/Server" },
       {
-        ...shared, name: "odin-vorta-heimdall", host: "odin.technet", source_paths: ["/Storage"], archive_prefix: "odin", prune_match: "Odin-*",
-        repo: "ssh://borg@heimdall.technet/Storage/Files/Backups/Laptop/Vorta",
+        ...shared, name: "orbit-vorta-hearth", host: "orbit.lan", source_paths: ["/Storage"], archive_prefix: "orbit", prune_match: "Orbit-*",
+        repo: "ssh://borg@hearth.lan/Storage/Files/Backups/Laptop/Vorta",
       },
     ];
     const declared_hosts = [
-      { name: "heimdall.technet", address: "heimdall.technet", agent_public_key: keys.heimdall },
-      { name: "odin.technet", address: "odin.technet", agent_public_key: keys.odin },
+      { name: "hearth.lan", address: "hearth.lan", agent_public_key: keys.hearth },
+      { name: "orbit.lan", address: "orbit.lan", agent_public_key: keys.orbit },
     ];
 
     const flat_only = parse_config(JSON.stringify({ repositories }), "test.json");
@@ -198,23 +198,23 @@ describe("flat entries", () => {
 
     expect(with_hosts.repositories).toEqual(flat_only.repositories);
     expect(with_hosts.repositories.map((target) => [target_key(target), built(target).default_archive_name().replace(/\d.*$/, "")])).toEqual([
-      [{ target_id: "heimdall-on-disk", host: "heimdall.technet", job: "heimdall-on-disk", repository: "heimdall-on-disk" }, "backup-"],
-      [{ target_id: "heimdall-ragnarok", host: "heimdall.technet", job: "heimdall-ragnarok", repository: "heimdall-ragnarok" }, "backup-"],
-      [{ target_id: "odin-vorta-heimdall", host: "odin.technet", job: "odin-vorta-heimdall", repository: "odin-vorta-heimdall" }, "odin-"],
+      [{ target_id: "hearth-on-disk", host: "hearth.lan", job: "hearth-on-disk", repository: "hearth-on-disk" }, "backup-"],
+      [{ target_id: "hearth-ridge", host: "hearth.lan", job: "hearth-ridge", repository: "hearth-ridge" }, "backup-"],
+      [{ target_id: "orbit-vorta-hearth", host: "orbit.lan", job: "orbit-vorta-hearth", repository: "orbit-vorta-hearth" }, "orbit-"],
     ]);
-    expect(with_hosts.repositories[2].borg.prune_match).toBe("Odin-*");
+    expect(with_hosts.repositories[2].borg.prune_match).toBe("Orbit-*");
     expect(with_hosts.repositories.every((target) => target.scope === undefined || target.scope.list_match === undefined)).toBe(true);
     expect(with_hosts.entities!.hosts.map((host) => [host.name, host.kind, host.address, host.agent_public_key, host.expanded_from])).toEqual([
-      ["heimdall.technet", "managed", "heimdall.technet", keys.heimdall, null],
-      ["odin.technet", "managed", "odin.technet", keys.odin, null],
-      ["ragnarok.technet", "storage-only", "ragnarok.technet", null, "heimdall-ragnarok"],
+      ["hearth.lan", "managed", "hearth.lan", keys.hearth, null],
+      ["orbit.lan", "managed", "orbit.lan", keys.orbit, null],
+      ["ridge.lan", "storage-only", "ridge.lan", null, "hearth-ridge"],
     ]);
     expect(with_hosts.entities!.repositories.map((repository) => [repository.name, repository.expanded_from, repository.host, repository.poll_via])).toEqual([
-      ["heimdall-on-disk", "heimdall-on-disk", "heimdall.technet", "heimdall.technet"],
-      ["heimdall-ragnarok", "heimdall-ragnarok", "ragnarok.technet", "heimdall.technet"],
-      ["odin-vorta-heimdall", "odin-vorta-heimdall", "heimdall.technet", "odin.technet"],
+      ["hearth-on-disk", "hearth-on-disk", "hearth.lan", "hearth.lan"],
+      ["hearth-ridge", "hearth-ridge", "ridge.lan", "hearth.lan"],
+      ["orbit-vorta-hearth", "orbit-vorta-hearth", "hearth.lan", "orbit.lan"],
     ]);
-    expect(agent_keys(with_hosts.entities)).toEqual(new Map([["heimdall.technet", keys.heimdall], ["odin.technet", keys.odin]]));
+    expect(agent_keys(with_hosts.entities)).toEqual(new Map([["hearth.lan", keys.hearth], ["orbit.lan", keys.orbit]]));
   });
 });
 
@@ -229,9 +229,9 @@ describe("agent keys on hosts", () => {
   }
 
   it("takes an ssh-ed25519 line on a managed host", () => {
-    const line = make_key(key_folder, "thor").public_line;
+    const line = make_key(key_folder, "tide").public_line;
 
-    const config = parse({ hosts: [{ name: "thor", address: "thor.technet", agent_public_key: line }] });
+    const config = parse({ hosts: [{ name: "tide", address: "tide.lan", agent_public_key: line }] });
 
     expect(config.entities!.hosts[0].agent_public_key).toBe(line);
     expect(entity_field_list("hosts").map((field) => field.name)).toContain("agent_public_key");
@@ -239,11 +239,11 @@ describe("agent keys on hosts", () => {
 
   it("refuses a bad line, another key type, and a host that runs no agent of its own", () => {
     const blob = make_key(key_folder, "refused").public_line.split(" ")[1];
-    const host = (fields: Record<string, unknown>) => () => parse({ hosts: [{ name: "thor", address: "thor.technet", ...fields }] });
+    const host = (fields: Record<string, unknown>) => () => parse({ hosts: [{ name: "tide", address: "tide.lan", ...fields }] });
 
-    expect(host({ agent_public_key: "not a key" })).toThrow("Host 'thor': agent_public_key must be an ssh-ed25519 key, not not");
+    expect(host({ agent_public_key: "not a key" })).toThrow("Host 'tide': agent_public_key must be an ssh-ed25519 key, not not");
     expect(host({ agent_public_key: `ssh-rsa ${blob}` })).toThrow("agent_public_key must be an ssh-ed25519 key, not ssh-rsa");
-    expect(host({ agent_public_key: "ssh-ed25519 AAAA" })).toThrow("Host 'thor': agent_public_key is cut short");
+    expect(host({ agent_public_key: "ssh-ed25519 AAAA" })).toThrow("Host 'tide': agent_public_key is cut short");
     expect(host({ agent_public_key: 42 })).toThrow("agent_public_key must be a string");
     expect(field_of(host({ agent_public_key: "ssh-ed25519" }))).toBe("agent_public_key");
     expect(host({ kind: "storage-only", agent_public_key: `ssh-ed25519 ${blob}` })).toThrow("storage-only host runs none");
@@ -254,11 +254,11 @@ describe("agent keys on hosts", () => {
 // ── Checks ───────────────────────────────────────────────────────────────────
 
 describe("cross-references", () => {
-  const sources = [{ name: "home", host: "odin", source_paths: ["/home"] }];
-  const repositories = [{ name: "disk", host: "odin", repo: "/srv/borg" }];
+  const sources = [{ name: "home", host: "orbit", source_paths: ["/home"] }];
+  const repositories = [{ name: "disk", host: "orbit", repo: "/srv/borg" }];
 
   it("names what an entity refers to that is not there", () => {
-    expect(() => parse({ repositories: [{ name: "disk", host: "ghost", repo: "/x", poll_via: "odin" }] })).toThrow("Repository 'disk': no host named 'ghost'");
+    expect(() => parse({ repositories: [{ name: "disk", host: "ghost", repo: "/x", poll_via: "orbit" }] })).toThrow("Repository 'disk': no host named 'ghost'");
     expect(() => parse({ sources: [{ name: "home", host: "ghost", source_paths: ["/home"] }] })).toThrow("Source 'home': no host named 'ghost'");
     expect(() => parse({ repositories, sources, jobs: [{ name: "daily", sources: ["away"], repositories: ["disk"] }] })).toThrow("no source named 'away'");
     expect(() => parse({ repositories, sources, jobs: [{ name: "daily", sources: ["home"], repositories: ["away"] }] })).toThrow("no repository named 'away'");
@@ -272,13 +272,13 @@ describe("cross-references", () => {
 
   it("refuses two entities of a kind with one name, and two repositories with one id", () => {
     expect(() => parse({ sources: [...sources, ...sources] })).toThrow("Source 'home' is defined twice");
-    expect(() => parse({ repositories: [...repositories, { name: "other", host: "odin", repo: "/y", id: "disk" }] })).toThrow("Repository 'other': id 'disk' is used twice");
+    expect(() => parse({ repositories: [...repositories, { name: "other", host: "orbit", repo: "/y", id: "disk" }] })).toThrow("Repository 'other': id 'disk' is used twice");
   });
 
   it("refuses sources on one host that disagree on a single setting", () => {
     expect(() => parse({
       repositories,
-      sources: [...sources, { name: "etc", host: "odin", source_paths: ["/etc"], one_file_system: false }, { name: "var", host: "odin", source_paths: ["/var"], one_file_system: true }],
+      sources: [...sources, { name: "etc", host: "orbit", source_paths: ["/etc"], one_file_system: false }, { name: "var", host: "orbit", source_paths: ["/var"], one_file_system: true }],
       jobs: [{ name: "daily", sources: ["etc", "var"], repositories: ["disk"] }],
     })).toThrow("give different one_file_system");
   });
@@ -286,7 +286,7 @@ describe("cross-references", () => {
   it("names the entity and field a bad value sits on", () => {
     let field: string | null = null;
     try {
-      parse({ hosts: [{ name: "odin", kind: "cloud" }] });
+      parse({ hosts: [{ name: "orbit", kind: "cloud" }] });
     } catch (error) {
       field = (error as { field: string }).field;
     }
@@ -305,8 +305,8 @@ describe("field homes", () => {
 // ── Tasks ────────────────────────────────────────────────────────────────────
 
 describe("tasks", () => {
-  const disk = { name: "disk", host: "odin", repo: "/srv/borg", check_kinds: { repository: "14d", archives: "8d" } };
-  const home = { name: "home", host: "odin", source_paths: ["/home"] };
+  const disk = { name: "disk", host: "orbit", repo: "/srv/borg", check_kinds: { repository: "14d", archives: "8d" } };
+  const home = { name: "home", host: "orbit", source_paths: ["/home"] };
 
   it("takes a schedule or an object, and fills what it leaves out", () => {
     const config = parse({
@@ -390,7 +390,7 @@ describe("tasks", () => {
     expect(config.entities!.jobs[0].tasks.canary).toMatchObject({ schedule: "1d", origin: "default" });
     expect(config.repositories[0].scope).toMatchObject({ canary_by_task: true });
     const repository = built(config.repositories[0]);
-    repository.state = { ...repository.state, archives: [{ name: "web-odin-2026-10-01T10:00:00" } as never] };
+    repository.state = { ...repository.state, archives: [{ name: "web-orbit-2026-10-01T10:00:00" } as never] };
     expect(repository.poll_plan().map(([name]) => name)).not.toContain("canary");
   });
 

@@ -12,7 +12,7 @@ import { FakeAgent } from "./agents/fake_agent.ts";
 
 const CONFIG: Config = {
   repositories: [{
-    name: "odin", host: null, interval_in_seconds: 3600,
+    name: "orbit", host: null, interval_in_seconds: 3600,
     borg: { repo: "/srv/repo", collect_stats: false, source_paths: ["/etc"] }, source: "declared",
   }],
 };
@@ -67,16 +67,16 @@ describe("/api/mcp", () => {
   it("shows each caller only what their grants show on the page", async () => {
     const outsider = await user("vera", "operator", [{ repository: "elsewhere" }]);
 
-    expect(JSON.parse((await call(admin, "list_repositories")).content[0]!.text)).toMatchObject([{ id: "odin" }]);
+    expect(JSON.parse((await call(admin, "list_repositories")).content[0]!.text)).toMatchObject([{ id: "orbit" }]);
     expect(JSON.parse((await call(outsider, "list_repositories")).content[0]!.text)).toEqual([]);
-    expect(await call(outsider, "run_repository_action", { id: "odin", action: "run_backup" })).toEqual({ isError: true, content: [{ type: "text", text: "No repository 'odin'." }] });
+    expect(await call(outsider, "run_repository_action", { id: "orbit", action: "run_backup" })).toEqual({ isError: true, content: [{ type: "text", text: "No repository 'orbit'." }] });
   });
 
   it("lets a viewer read, and answers an action with the operator role it needs", async () => {
     const viewer = await user("walt", "viewer", null);
 
-    expect((await call(viewer, "get_repository", { id: "odin" })).isError).toBeUndefined();
-    const refused = await call(viewer, "run_repository_action", { id: "odin", action: "run_backup" });
+    expect((await call(viewer, "get_repository", { id: "orbit" })).isError).toBeUndefined();
+    const refused = await call(viewer, "run_repository_action", { id: "orbit", action: "run_backup" });
     expect(refused).toMatchObject({ isError: true, content: [{ text: expect.stringContaining("operator role") }] });
   });
 });

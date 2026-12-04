@@ -65,7 +65,7 @@ export interface BackupMap {
 
 // ── Building ─────────────────────────────────────────────────────────────────
 
-// Hosts are matched by their first name, so odin.technet, Odin and an ssh repo on borg@odin.technet are one host.
+// Hosts are matched by their first name, so orbit.lan, Orbit and an ssh repo on borg@orbit.lan are one host.
 export function backup_map(entries: MapEntry[], server_name: string): BackupMap {
   const hosts = new Map<string, MapHost>();
   const sources = new Map<string, MapSource>();

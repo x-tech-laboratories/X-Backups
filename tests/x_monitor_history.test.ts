@@ -8,7 +8,7 @@ import { group_polls, import_x_monitor_history } from "../src/server/x_monitor_h
 function x_monitor(rows: [timestamp: string, metric: string, value: number][]): DatabaseSync {
   const database = new DatabaseSync(":memory:");
   database.exec("CREATE TABLE metric (id INTEGER PRIMARY KEY, timestamp TEXT, target TEXT, plugin_id TEXT, metric_name TEXT, value REAL, metadata TEXT)");
-  const insert = database.prepare("INSERT INTO metric (timestamp, target, plugin_id, metric_name, value) VALUES (?, 'odin', 'backup-laptop', ?, ?)");
+  const insert = database.prepare("INSERT INTO metric (timestamp, target, plugin_id, metric_name, value) VALUES (?, 'orbit', 'backup-laptop', ?, ?)");
   for (const row of rows) insert.run(...row);
   return database;
 }
@@ -39,8 +39,8 @@ describe("X-Monitor history", () => {
     ]);
     const store = new Store(":memory:");
     const target = (store as unknown as { database: DatabaseSync }).database;
-    target.prepare("INSERT INTO polls (target_id, epoch, archive_count) VALUES ('odin', ?, 6)").run(epoch("2026-10-03T03:00:00"));
-    const mapping = new Map([["backup-laptop", "odin"]]);
+    target.prepare("INSERT INTO polls (target_id, epoch, archive_count) VALUES ('orbit', ?, 6)").run(epoch("2026-10-03T03:00:00"));
+    const mapping = new Map([["backup-laptop", "orbit"]]);
 
     expect(import_x_monitor_history(source, target, mapping, true)[0]).toMatchObject({ found: 3, written: 2 });
     expect(target.prepare("SELECT COUNT(*) AS count FROM polls").get()).toEqual({ count: 1 });

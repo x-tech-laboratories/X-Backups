@@ -13,13 +13,13 @@ const now = 2_000_000_000;
 const day = 86400;
 
 const repository = (changes: object = {}) => ({
-  id: "vault", name: "vault", host: "odin", job: "nightly", level: "ok", max_age: 2 * day, warn_age: 0, quota: 0, storage: null,
+  id: "vault", name: "vault", host: "orbit", job: "nightly", level: "ok", max_age: 2 * day, warn_age: 0, quota: 0, storage: null,
   last_backup_epoch: now - day, archive_count: 12, stats: { original_size: 400, deduplicated_size: 100 }, canary: { ok: true }, checks_passed: null, ...changes,
 }) as unknown as RepositorySummary;
 
 test("a repository's row carries its health, how its backups stand and what it stores", () => {
   expect(repository_row(repository(), now)).toEqual({
-    name: "vault", host: "odin", job: "nightly", health: "OK", backup: "Up to date", checks: "Not checked", canary: "Passed",
+    name: "vault", host: "orbit", job: "nightly", health: "OK", backup: "Up to date", checks: "Not checked", canary: "Passed",
     since_backup: day, max_age: 2 * day, archives: 12, stored: 100, original: 400, quota_used: null, disk_used: null,
   });
   expect(repository_row(repository({ level: "critical", last_backup_epoch: null, canary: { ok: false }, checks_passed: true }), now)).toMatchObject({
@@ -33,21 +33,21 @@ test("a repository whose newest archive is older than its max age is overdue", (
 });
 
 test("a run carries its outcome and how long it took, a run started by hand named so", () => {
-  const run = { target_id: "vault", host: "odin", job: "nightly", repository: "vault", kind: "create", task: null, state: "warning", started_epoch: 100, ended_epoch: 160 } as unknown as Run;
-  expect(run_row(run)).toEqual({ target: "vault", host: "odin", job: "nightly", repository: "vault", kind: "create", task: "By hand", state: "warning", started: 100, seconds: 60 });
+  const run = { target_id: "vault", host: "orbit", job: "nightly", repository: "vault", kind: "create", task: null, state: "warning", started_epoch: 100, ended_epoch: 160 } as unknown as Run;
+  expect(run_row(run)).toEqual({ target: "vault", host: "orbit", job: "nightly", repository: "vault", kind: "create", task: "By hand", state: "warning", started: 100, seconds: 60 });
   expect(run_row({ ...run, task: "prune", ended_epoch: null }).seconds).toBeNull();
 });
 
 test("a host carries its agent and its latest reading as shares", () => {
   const host = {
-    name: "odin", kind: "managed", built_in: false, connected: true, enrolled: true, agent_key: null, sources: ["home"], repositories: ["vault", "cloud"],
+    name: "orbit", kind: "managed", built_in: false, connected: true, enrolled: true, agent_key: null, sources: ["home"], repositories: ["vault", "cloud"],
     health: { epoch: 1, load1: 2, cpus: 4, memory_total: 100, memory_available: 25, disk_size: 200, disk_available: 50 },
   } as unknown as HostRow;
-  expect(host_row(host)).toEqual({ name: "odin", kind: "Managed", agent: "Connected", sources: 1, repositories: 2, load: 50, memory_used: 75, disk_used: 75 });
+  expect(host_row(host)).toEqual({ name: "orbit", kind: "Managed", agent: "Connected", sources: 1, repositories: 2, load: 50, memory_used: 75, disk_used: 75 });
   expect(host_row({ ...host, connected: false, health: null })).toMatchObject({ agent: "Offline", load: null });
   expect(host_row({ ...host, kind: "storage-only" }).agent).toBe("No agent");
-  expect(host_sample_row({ host: "odin", epoch: 7, load1: 1, cpus: 1, memory_total: 0, memory_available: 0, disk_size: 10, disk_available: 10 })).toEqual({
-    host: "odin", time: 7, load: 100, memory_used: null, disk_used: 0,
+  expect(host_sample_row({ host: "orbit", epoch: 7, load1: 1, cpus: 1, memory_total: 0, memory_available: 0, disk_size: 10, disk_available: 10 })).toEqual({
+    host: "orbit", time: 7, load: 100, memory_used: null, disk_used: 0,
   });
 });
 

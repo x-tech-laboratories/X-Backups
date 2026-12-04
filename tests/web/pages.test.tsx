@@ -20,7 +20,7 @@ const view_name = (id: string, parts: string[]) => {
 describe("the pages", () => {
   it("open each item's page under its row, and the list without one", () => {
     expect(view_name("hosts", [])).toBe("HostsView");
-    expect(view_name("hosts", ["odin"])).toBe("HostView");
+    expect(view_name("hosts", ["orbit"])).toBe("HostView");
     expect(view_name("sources", [])).toBe("SourcesView");
     expect(view_name("sources", ["home"])).toBe("SourceView");
     expect(view_name("runs", [])).toBe("RunsView");
@@ -38,7 +38,7 @@ describe("the pages", () => {
   });
 
   it("name the window after the item shown", () => {
-    expect(page_of("hosts").title!(["odin"])).toBe("odin");
+    expect(page_of("hosts").title!(["orbit"])).toBe("orbit");
     expect(page_of("hosts").title!([])).toBeNull();
     expect(page_of("runs").title!(["12"])).toBe("Run #12");
     expect(page_of("repositories").title!(["vault", "archives", "nightly-2026"])).toBe("nightly-2026");
@@ -46,13 +46,13 @@ describe("the pages", () => {
     expect(page_of("jobs").title!(["nightly"])).toBe("nightly");
     expect(page_of("sources").title!([])).toBeNull();
     expect(page_of("config").title!([])).toBeNull();
-    expect(page_of("config").title!(["hosts", "odin"])).toEqual(expect.any(String));
+    expect(page_of("config").title!(["hosts", "orbit"])).toEqual(expect.any(String));
     expect(page_of("config").title!(["new", "jobs"])).toEqual(expect.any(String));
   });
 
   it("keep the old Settings routes' editor under Configuration and a moved run under Runs", () => {
-    const config = page_of("config").view(["hosts", "odin"]) as { props: { parts: string[] } };
-    expect(config.props.parts).toEqual(["hosts", "odin"]);
+    const config = page_of("config").view(["hosts", "orbit"]) as { props: { parts: string[] } };
+    expect(config.props.parts).toEqual(["hosts", "orbit"]);
     expect(page_of("new-repository")).toMatchObject({ in_sidebar: false, active_as: "repositories" });
     expect(backups_pages.access_text(null)).toBe("everything");
     expect(backups_pages.role_text).toHaveProperty("operator");

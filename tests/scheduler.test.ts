@@ -10,16 +10,16 @@ import { Scheduler, type TaskView } from "../src/server/scheduler.ts";
 import { Store, type RunRow } from "../src/server/store.ts";
 import { FakeAgent, poll_of } from "./agents/fake_agent.ts";
 
-const LIST = JSON.stringify({ archives: [{ name: "web-odin-2026-10-01T10:00:00", time: "2026-10-01T10:00:00" }], repository: { location: "/srv/disk" } });
+const LIST = JSON.stringify({ archives: [{ name: "web-orbit-2026-10-01T10:00:00", time: "2026-10-01T10:00:00" }], repository: { location: "/srv/disk" } });
 
-// Job web backs up odin to disk and usb, and job base backs up the server itself to disk.
+// Job web backs up orbit to disk and usb, and job base backs up the server itself to disk.
 const DOCUMENT = {
-  hosts: [{ name: "server" }, { name: "odin", address: "odin.technet" }],
+  hosts: [{ name: "server" }, { name: "orbit", address: "orbit.lan" }],
   repositories: [
-    { name: "disk", host: "server", repo: "/srv/disk", repo_by_host: { odin: "ssh://borg@server//srv/disk" }, tasks: { compact: { after: "backup" } } },
-    { name: "usb", host: "server", repo: "/srv/usb", repo_by_host: { odin: "ssh://borg@server//srv/usb" } },
+    { name: "disk", host: "server", repo: "/srv/disk", repo_by_host: { orbit: "ssh://borg@server//srv/disk" }, tasks: { compact: { after: "backup" } } },
+    { name: "usb", host: "server", repo: "/srv/usb", repo_by_host: { orbit: "ssh://borg@server//srv/usb" } },
   ],
-  sources: [{ name: "home", host: "odin", source_paths: ["/home"] }, { name: "etc", host: "server", source_paths: ["/etc"] }],
+  sources: [{ name: "home", host: "orbit", source_paths: ["/home"] }, { name: "etc", host: "server", source_paths: ["/etc"] }],
   jobs: [
     { name: "web", sources: ["home"], repositories: ["disk", "usb"], keep_daily: 7, tasks: { backup: { schedule: "daily 02:00" }, prune: { after: "backup" } } },
     { name: "base", sources: ["etc"], repositories: ["disk"], tasks: { backup: "6h" } },
@@ -93,7 +93,7 @@ beforeEach(() => {
   store = new Store(":memory:");
   server_agent = new FakeAgent();
   hub = new FakeHub(new AgentTokens(store), { local: { host: "local", agent: server_agent } });
-  hub.connect("odin");
+  hub.connect("orbit");
   build();
   // Seen at 01:00, so web's backup, daily at 02:00 and never run, is due by noon.
   scheduler.tasks();
@@ -120,7 +120,7 @@ describe("tasks", () => {
       "repository:disk:compact", "repository:disk:check:repository", "repository:usb:compact", "repository:usb:check:repository",
     ]);
     expect(task("job:web:backup")).toMatchObject({ description: "Every day at 02:00", enabled: true, origin: "written" });
-    expect(task("job:web:backup").targets.map((target) => target.target_id)).toEqual(["web:odin:disk", "web:odin:usb"]);
+    expect(task("job:web:backup").targets.map((target) => target.target_id)).toEqual(["web:orbit:disk", "web:orbit:usb"]);
     expect(task("job:web:prune")).toMatchObject({ description: "After each successful backup", next_due: null });
     expect(task("job:base:backup")).toMatchObject({ description: "Every 6 hours" });
     expect(task("repository:disk:check:repository")).toMatchObject({ check: "repository", enabled: false, origin: "manual", description: "Only when started by hand" });
@@ -135,24 +135,24 @@ describe("starting and queueing", () => {
     await scheduler.tick();
 
     const [run] = runs({ task: "job:web:backup" });
-    expect(run).toMatchObject({ target_id: "web:odin:disk", kind: "backup", state: "running" });
-    expect(hub.remote.get("odin")!.started).toHaveLength(1);
+    expect(run).toMatchObject({ target_id: "web:orbit:disk", kind: "backup", state: "running" });
+    expect(hub.remote.get("orbit")!.started).toHaveLength(1);
   });
 
   it("runs one task at a time per repository and per job on one host", async () => {
     await scheduler.tick();
 
-    // disk is busy with web's backup, so base waits; web's usb target waits for web on odin.
-    expect(runs().map((run) => run.target_id)).toEqual(["web:odin:disk"]);
+    // disk is busy with web's backup, so base waits; web's usb target waits for web on orbit.
+    expect(runs().map((run) => run.target_id)).toEqual(["web:orbit:disk"]);
     const targets = new Map(task("job:web:backup").targets.map((target) => [target.target_id, target.waiting]));
-    expect(targets.get("web:odin:usb")).toMatch(/^Queued behind backup run #\d+ of web on odin$/);
+    expect(targets.get("web:orbit:usb")).toMatch(/^Queued behind backup run #\d+ of web on orbit$/);
     expect(task("job:base:backup").waiting).toMatch(/^Queued behind backup run #\d+ on disk$/);
 
     await finish(runs()[0]);
     await scheduler.tick();
 
     // The usb backup and base's backup start; web's prune on disk now waits behind base's backup.
-    expect(runs({ state: "running" }).map((run) => run.target_id).sort()).toEqual(["base:server:disk", "web:odin:usb"]);
+    expect(runs({ state: "running" }).map((run) => run.target_id).sort()).toEqual(["base:server:disk", "web:orbit:usb"]);
     expect(task("job:web:prune").targets[0].waiting).toMatch(/on disk$/);
   });
 
@@ -164,8 +164,8 @@ describe("starting and queueing", () => {
     for (const run of runs({ state: "running" })) await finish(run);
     await scheduler.tick();
 
-    // web's two prunes run on odin one after the other, and disk's compact waits for its prune.
-    expect(runs({ task: "job:web:prune" }).map((run) => run.target_id)).toEqual(["web:odin:disk"]);
+    // web's two prunes run on orbit one after the other, and disk's compact waits for its prune.
+    expect(runs({ task: "job:web:prune" }).map((run) => run.target_id)).toEqual(["web:orbit:disk"]);
     expect(runs({ task: "repository:disk:compact" })).toHaveLength(0);
     expect(task("repository:disk:compact").waiting).toMatch(/^Queued behind prune run #\d+ on disk$/);
 
@@ -201,7 +201,7 @@ describe("starting and queueing", () => {
     await scheduler.tick();
 
     const by_target = new Map(task("job:web:backup").targets.map((target) => [target.target_id, target.next_due]));
-    expect(by_target.get("web:odin:disk")).toBe(epoch("2026-10-30T02:00:00"));
+    expect(by_target.get("web:orbit:disk")).toBe(epoch("2026-10-30T02:00:00"));
     expect(task("job:base:backup").next_due).toBe(epoch("2026-10-29T18:00:00"));
   });
 
@@ -222,14 +222,14 @@ describe("starting and queueing", () => {
 
 describe("agents away", () => {
   it("waits for an agent that is away, and runs a task missed several times once when it connects", async () => {
-    hub.drop("odin");
+    hub.drop("orbit");
     await scheduler.tick();
 
-    expect(task("job:web:backup").waiting).toBe("Waiting for odin's agent to connect");
+    expect(task("job:web:backup").waiting).toBe("Waiting for orbit's agent to connect");
     expect(runs({ task: "job:web:backup" })).toHaveLength(0);
 
     at("2026-11-02T12:00:00");
-    hub.connect("odin");
+    hub.connect("orbit");
     await scheduler.tick();
     await scheduler.tick();
 
@@ -238,11 +238,11 @@ describe("agents away", () => {
 
   it("looks again as soon as an agent connects", async () => {
     vi.useRealTimers();
-    hub.drop("odin");
+    hub.drop("orbit");
     scheduler.start();
-    await vi.waitFor(() => expect(task("job:web:backup").waiting).toBe("Waiting for odin's agent to connect"), { timeout: 3000 });
+    await vi.waitFor(() => expect(task("job:web:backup").waiting).toBe("Waiting for orbit's agent to connect"), { timeout: 3000 });
 
-    hub.connect("odin");
+    hub.connect("orbit");
 
     await vi.waitFor(() => expect(runs({ task: "job:web:backup" })).toHaveLength(1), { timeout: 3000 });
   });
@@ -267,8 +267,8 @@ describe("page actions", () => {
   it("runs a task now, whatever its schedule, on the target offering a repository's actions", async () => {
     const started = await scheduler.run_now("repository:usb:check:repository");
 
-    expect(started).toEqual(["web:odin:usb"]);
-    expect(runs({ task: "repository:usb:check:repository" })).toMatchObject([{ kind: "check-repository", target_id: "web:odin:usb" }]);
+    expect(started).toEqual(["web:orbit:usb"]);
+    expect(runs({ task: "repository:usb:check:repository" })).toMatchObject([{ kind: "check-repository", target_id: "web:orbit:usb" }]);
   });
 
   it("holds a start that was refused, noting why once, and tries again later", async () => {
@@ -280,9 +280,9 @@ describe("page actions", () => {
     expect(runs({ task: "job:web:canary" })).toHaveLength(0);
     expect(task("job:web:canary").waiting).toMatch(/^Could not start: Cannot verify a restore: no archive has been listed yet/);
     await scheduler.tick();
-    expect(store.events({ target_id: "web:odin:usb" }).filter((event) => event.message.includes("could not start"))).toHaveLength(1);
+    expect(store.events({ target_id: "web:orbit:usb" }).filter((event) => event.message.includes("could not start"))).toHaveLength(1);
 
-    await poller.poll("web:odin:usb");
+    await poller.poll("web:orbit:usb");
     at("2026-10-29T12:11:00");
     await scheduler.tick();
 
