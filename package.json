@@ -26,7 +26,7 @@
     "icons": "x-app-icons"
   },
   "dependencies": {
-    "@capacitor/app": "^8.1.2",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^8.6.2",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
