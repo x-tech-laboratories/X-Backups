@@ -114,14 +114,22 @@ describe("health check", () => {
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok", repositories: [{ id: "orbit", poll: "online", level: "ok", reasons: [] }] });
+    const report = response.json();
+    expect(report).toMatchObject({ status: "ok", counts: { total: 1, ok: 1, warning: 0, critical: 0 }, repositories: [{ id: "orbit", poll: "online", level: "ok", reasons: [] }] });
+    // The calendar's last day is today, and each archive the poll listed counts on its own day.
+    const days = report.repositories[0].days;
+    expect(days).toHaveLength(30);
+    expect(days.at(-1).day).toBe("2026-10-01");
+    expect(days.filter((day: { archives: number }) => day.archives > 0)).toEqual([
+      { day: "2026-09-30", archives: 1, failed_backups: 0 }, { day: "2026-10-01", archives: 1, failed_backups: 0 },
+    ]);
   });
 
   it("warns, still answering 200, before a repository is polled", async () => {
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "warning", repositories: [{ id: "orbit", poll: null, level: "warning", reasons: [{ level: "warning", text: "not polled yet" }] }] });
+    expect(response.json()).toMatchObject({ status: "warning", counts: { total: 1, warning: 1 }, repositories: [{ id: "orbit", poll: null, level: "warning", reasons: [{ level: "warning", text: "not polled yet" }], last_backup_epoch: null, backup_age: null }] });
   });
 
   it("gives each repository in the list its level and reasons", async () => {

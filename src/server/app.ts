@@ -10,7 +10,7 @@ import { send_error } from "@x-tech-laboratories/x-app/server/replies";
 import { acts_on_whole_repository, repository_actions, scope_of, sees, sees_whole_repository, writers, type Scope, type World } from "./access.ts";
 import type { AgentHub } from "./agents/hub.ts";
 import { grants_of, has_role } from "./auth.ts";
-import { health, repository_health } from "./health.ts";
+import { calendar_since, health, repository_health } from "./health.ts";
 import { backup_map, map_entry, map_links } from "./map.ts";
 import { metrics_text } from "./metrics.ts";
 import { browser_rows } from "./borg/parsing.ts";
@@ -198,7 +198,8 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
 
   // Answers 503 when any repository is critical, so a plain HTTP check alerts without reading the body.
   app.get("/api/health", async (_request, reply) => {
-    const report = health([...poller.repositories.values()]);
+    const since = calendar_since();
+    const report = health([...poller.repositories.values()], undefined, (id) => store.backup_activity(id, since));
     return reply.code(report.status === "critical" ? 503 : 200).send(report);
   });
 

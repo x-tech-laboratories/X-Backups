@@ -10,6 +10,10 @@ version.
 
 ## Unreleased
 
+### 2026-12-09
+
+- feat(health): give each repository's names, ages, limits, checks, canary and 30-day calendar in /api/health, with counts per level
+
 ### 2026-12-01
 
 - test: raise the coverage floor to what the dashboard tests reach

@@ -39,6 +39,12 @@ export interface HostKey {
   address: string | null;
 }
 
+// The moments a target's archives were made and its backup runs failed.
+export interface BackupActivity {
+  archives: number[];
+  failed_backups: number[];
+}
+
 export interface PollRow {
   epoch: number;
   status: MonitorStatus | null;
@@ -664,6 +670,16 @@ export class Store {
       ...target_ids, ...kinds,
     );
     return number_or_null(row?.epoch);
+  }
+
+  // When each archive of the target was made and each of its backup runs failed, since a time, for its day calendar.
+  backup_activity(target_id: string, since_epoch: number): BackupActivity {
+    const archives = this.all("SELECT epoch FROM archives WHERE target_id = ? AND epoch >= ? ORDER BY epoch", target_id, since_epoch);
+    const failed = this.all(
+      "SELECT started_epoch AS epoch FROM runs WHERE target_id = ? AND kind = 'backup' AND state = 'failed' AND started_epoch >= ? ORDER BY started_epoch",
+      target_id, since_epoch,
+    );
+    return { archives: archives.map((row) => Number(row.epoch)), failed_backups: failed.map((row) => Number(row.epoch)) };
   }
 
   // The run's output lines after the first skipped ones, so a page can fetch only what is new.

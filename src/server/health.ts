@@ -1,7 +1,11 @@
-// How healthy each repository is and why, rolled up into one level for X-Monitor and the page.
+// How healthy each repository is and why, rolled up into one level for X-Monitor and the page, with what each one
+// backed up on each of the last 30 days.
 
+import { shift_day, today } from "@x-tech-laboratories/x-app/dates";
 import { format_age, format_duration } from "@x-tech-laboratories/x-app/durations";
+import { target_key } from "./config.ts";
 import type { Watched } from "./poller.ts";
+import type { BackupActivity } from "./store.ts";
 
 // ── Levels ───────────────────────────────────────────────────────────────────
 
@@ -76,10 +80,74 @@ export function repository_health(watched: Watched, now = now_seconds()) {
   return { level: worst_level(reasons.map((reason) => reason.level)), reasons };
 }
 
-// The overall level and each repository's, so X-Monitor can alert on the one top field.
-export function health(repositories: Watched[], now = now_seconds()) {
-  const rows = repositories.map((watched) => ({ id: watched.repository.id, poll: watched.status, ...repository_health(watched, now) }));
-  return { status: worst_level(rows.map((row) => row.level)), repositories: rows };
+// How many days the calendar in the health report covers, today included.
+export const calendar_days = 30;
+
+// One day of a repository's calendar: the archives made and the backup runs that failed on that local day.
+export interface BackupDay {
+  day: string;
+  archives: number;
+  failed_backups: number;
+}
+
+// The local day an epoch falls on, such as "2026-12-09".
+function local_day(epoch: number): string {
+  return today(new Date(epoch * 1000));
+}
+
+// The first moment of the calendar: the start of the oldest day it shows.
+export function calendar_since(now = now_seconds(), days = calendar_days): number {
+  const [year, month, date] = shift_day(local_day(now), 1 - days).split("-").map(Number);
+  return Math.floor(new Date(year!, month! - 1, date!).getTime() / 1000);
+}
+
+// The last `days` local days up to today, oldest first, each with what the activity holds for it.
+export function backup_days(activity: BackupActivity, now = now_seconds(), days = calendar_days): BackupDay[] {
+  const last = local_day(now);
+  const calendar = Array.from({ length: days }, (_, index): BackupDay => ({ day: shift_day(last, index + 1 - days), archives: 0, failed_backups: 0 }));
+  const by_day = new Map(calendar.map((entry) => [entry.day, entry]));
+  for (const epoch of activity.archives) { const entry = by_day.get(local_day(epoch)); if (entry) entry.archives += 1; }
+  for (const epoch of activity.failed_backups) { const entry = by_day.get(local_day(epoch)); if (entry) entry.failed_backups += 1; }
+  return calendar;
+}
+
+// One repository as the health report gives it: its names, level and reasons, backup, check and canary ages against
+// their limits, and its calendar when the activity is given.
+export function repository_report(watched: Watched, now = now_seconds(), activity: BackupActivity | null = null) {
+  const repository = watched.repository;
+  const state = repository.state;
+  const key = target_key(watched.config);
+  return {
+    id: repository.id,
+    name: repository.name,
+    host: key.host,
+    job: key.job,
+    repository: key.repository,
+    poll: watched.status,
+    ...repository_health(watched, now),
+    last_poll_epoch: state.last_poll_epoch,
+    last_backup_epoch: state.last_backup_epoch,
+    backup_age: state.last_backup_epoch ? Math.max(0, now - Math.trunc(state.last_backup_epoch)) : null,
+    max_age: repository.max_age,
+    warn_age: repository.warn_age,
+    archive_count: state.archive_count,
+    checks: state.checks ? { passed: state.checks.passed, oldest_ok_epoch: state.checks.oldest_ok_epoch } : null,
+    canary: repository.canary_path && state.canary ? { ok: state.canary.ok, checked_epoch: state.canary.checked_epoch } : null,
+    days: activity ? backup_days(activity, now) : null,
+  };
+}
+
+// The overall level, how many repositories sit at each level, and each repository's report, so X-Monitor can alert on
+// the one top field and draw each repository's age and calendar.
+export function health(repositories: Watched[], now = now_seconds(), activity: ((id: string) => BackupActivity) | null = null) {
+  const rows = repositories.map((watched) => repository_report(watched, now, activity ? activity(watched.repository.id) : null));
+  const count = (level: Level) => rows.filter((row) => row.level === level).length;
+  return {
+    status: worst_level(rows.map((row) => row.level)),
+    counts: { total: rows.length, ok: count("ok"), warning: count("warning"), critical: count("critical") },
+    calendar_days,
+    repositories: rows,
+  };
 }
 
 function now_seconds(): number {
