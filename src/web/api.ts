@@ -461,6 +461,8 @@ export interface BackupDay {
   day: string;
   archives: number;
   failed_backups: number;
+  // pass with archives and no failed backup, warn with both, fail with only failures, none with neither.
+  state: "pass" | "warn" | "fail" | "none";
 }
 
 // Each repository the viewer sees with its last days, oldest first.

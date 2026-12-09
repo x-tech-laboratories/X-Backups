@@ -106,10 +106,11 @@ describe("calendar", () => {
     const days = backup_days({ archives: [at(11, 9, 3), at(11, 9, 9), at(11, 8, 23)], failed_backups: [at(11, 8, 2), at(10, 1, 2)] }, noon, 3);
 
     expect(days).toEqual([
-      { day: "2026-12-07", archives: 0, failed_backups: 0 },
-      { day: "2026-12-08", archives: 1, failed_backups: 1 },
-      { day: "2026-12-09", archives: 2, failed_backups: 0 },
+      { day: "2026-12-07", archives: 0, failed_backups: 0, state: "none" },
+      { day: "2026-12-08", archives: 1, failed_backups: 1, state: "warn" },
+      { day: "2026-12-09", archives: 2, failed_backups: 0, state: "pass" },
     ]);
+    expect(backup_days({ archives: [], failed_backups: [at(11, 9, 1)] }, noon, 1)).toEqual([{ day: "2026-12-09", archives: 0, failed_backups: 1, state: "fail" }]);
   });
 
   it("starts at midnight of the oldest day it shows", () => {

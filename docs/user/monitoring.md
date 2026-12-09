@@ -21,7 +21,7 @@ Below the status, `counts` says how many repositories sit at each level (`total`
 | `backup_age`, `max_age`, `warn_age`     | seconds since that archive, and the ages at which it turns critical and warns |
 | `archive_count`                         | how many archives the repository holds                                  |
 | `checks`, `canary`                      | whether the checks and the restore canary passed, and since when; null when not set up |
-| `days`                                  | the last `calendar_days` (30) local days, oldest first, each with its `archives` made and `failed_backups` |
+| `days`                                  | the last `calendar_days` (30) local days, oldest first, each with its `archives` made, `failed_backups` and `state`: `pass`, `warn` (archives after a failure), `fail` or `none` |
 
 X-Monitor's `x_backups` monitor reads these to draw each repository's backup age and its 30-day calendar. The report
 names the targets but gives no paths, sizes or archive names; keep the server off the open internet if even the names

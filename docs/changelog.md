@@ -12,6 +12,7 @@ version.
 
 ### 2026-12-09
 
+- feat(health): give each calendar day its state, so the page and X-Monitor colour it alike
 - feat(overview): add Backup health and Last 30 days cards, the second from a new /api/calendar, on X-App 0.141.0
 - feat(health): give each repository's names, ages, limits, checks, canary and 30-day calendar in /api/health, with counts per level
 

@@ -83,11 +83,20 @@ export function repository_health(watched: Watched, now = now_seconds()) {
 // How many days the calendar in the health report covers, today included.
 export const calendar_days = 30;
 
+// How a day went: archives and no failed backup, archives and a failed one, only failures, or nothing.
+export type DayState = "pass" | "warn" | "fail" | "none";
+
 // One day of a repository's calendar: the archives made and the backup runs that failed on that local day.
 export interface BackupDay {
   day: string;
   archives: number;
   failed_backups: number;
+  state: DayState;
+}
+
+export function day_state(archives: number, failed_backups: number): DayState {
+  if (archives > 0) return failed_backups > 0 ? "warn" : "pass";
+  return failed_backups > 0 ? "fail" : "none";
 }
 
 // The local day an epoch falls on, such as "2026-12-09".
@@ -104,10 +113,11 @@ export function calendar_since(now = now_seconds(), days = calendar_days): numbe
 // The last `days` local days up to today, oldest first, each with what the activity holds for it.
 export function backup_days(activity: BackupActivity, now = now_seconds(), days = calendar_days): BackupDay[] {
   const last = local_day(now);
-  const calendar = Array.from({ length: days }, (_, index): BackupDay => ({ day: shift_day(last, index + 1 - days), archives: 0, failed_backups: 0 }));
+  const calendar = Array.from({ length: days }, (_, index): BackupDay => ({ day: shift_day(last, index + 1 - days), archives: 0, failed_backups: 0, state: "none" }));
   const by_day = new Map(calendar.map((entry) => [entry.day, entry]));
   for (const epoch of activity.archives) { const entry = by_day.get(local_day(epoch)); if (entry) entry.archives += 1; }
   for (const epoch of activity.failed_backups) { const entry = by_day.get(local_day(epoch)); if (entry) entry.failed_backups += 1; }
+  for (const entry of calendar) entry.state = day_state(entry.archives, entry.failed_backups);
   return calendar;
 }
 

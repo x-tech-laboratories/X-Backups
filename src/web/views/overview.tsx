@@ -278,11 +278,10 @@ const day_legend: [string, string][] = [
   ["nothing", "var(--border-default)"],
 ];
 
-// A day's cell: green with archives and no failed backup, amber with both, red with only failures, grey with neither.
+// A day's cell in the state the server gave it, named by what it held.
 export function day_cell(day: BackupDay): DayCell {
   const parts = [...(day.archives > 0 ? [plural(day.archives, "archive")] : []), ...(day.failed_backups > 0 ? [plural(day.failed_backups, "failed backup")] : [])];
-  const state = day.archives > 0 ? (day.failed_backups > 0 ? "warn" : "pass") : day.failed_backups > 0 ? "fail" : "none";
-  return { state, title: parts.length > 0 ? parts.join(", ") : "no archive" };
+  return { state: day.state, title: parts.length > 0 ? parts.join(", ") : "no archive" };
 }
 
 // A day such as "2026-12-09" as "9 Dec".

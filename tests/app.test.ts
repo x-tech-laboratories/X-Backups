@@ -121,7 +121,7 @@ describe("health check", () => {
     expect(days).toHaveLength(30);
     expect(days.at(-1).day).toBe("2026-10-01");
     expect(days.filter((day: { archives: number }) => day.archives > 0)).toEqual([
-      { day: "2026-09-30", archives: 1, failed_backups: 0 }, { day: "2026-10-01", archives: 1, failed_backups: 0 },
+      { day: "2026-09-30", archives: 1, failed_backups: 0, state: "pass" }, { day: "2026-10-01", archives: 1, failed_backups: 0, state: "pass" },
     ]);
   });
 

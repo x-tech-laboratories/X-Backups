@@ -10,11 +10,11 @@ afterEach(cleanup);
 const repository = (id: string, name: string) => ({ id, name, host: "orbit", job: name, repository: name }) as RepositorySummary;
 
 describe("the backup calendar", () => {
-  it("colors a day by what it held: archives, archives after a failure, only failures, or nothing", () => {
-    expect(day_cell({ day: "2026-12-09", archives: 2, failed_backups: 0 })).toEqual({ state: "pass", title: "2 archives" });
-    expect(day_cell({ day: "2026-12-09", archives: 1, failed_backups: 1 })).toEqual({ state: "warn", title: "1 archive, 1 failed backup" });
-    expect(day_cell({ day: "2026-12-09", archives: 0, failed_backups: 3 })).toEqual({ state: "fail", title: "3 failed backups" });
-    expect(day_cell({ day: "2026-12-09", archives: 0, failed_backups: 0 })).toEqual({ state: "none", title: "no archive" });
+  it("draws a day in its state, named by what it held", () => {
+    expect(day_cell({ day: "2026-12-09", archives: 2, failed_backups: 0, state: "pass" })).toEqual({ state: "pass", title: "2 archives" });
+    expect(day_cell({ day: "2026-12-09", archives: 1, failed_backups: 1, state: "warn" })).toEqual({ state: "warn", title: "1 archive, 1 failed backup" });
+    expect(day_cell({ day: "2026-12-09", archives: 0, failed_backups: 3, state: "fail" })).toEqual({ state: "fail", title: "3 failed backups" });
+    expect(day_cell({ day: "2026-12-09", archives: 0, failed_backups: 0, state: "none" })).toEqual({ state: "none", title: "no archive" });
   });
 
   it("names a day by its date and month", () => {
@@ -25,7 +25,7 @@ describe("the backup calendar", () => {
     const calendar: Calendar = {
       calendar_days: 2,
       repositories: [
-        { id: "home", days: [{ day: "2026-12-08", archives: 0, failed_backups: 1 }, { day: "2026-12-09", archives: 1, failed_backups: 0 }] },
+        { id: "home", days: [{ day: "2026-12-08", archives: 0, failed_backups: 1, state: "fail" }, { day: "2026-12-09", archives: 1, failed_backups: 0, state: "pass" }] },
       ],
     };
 
