@@ -52,6 +52,7 @@ to scripts:
 | :--------------------------------------------- | :-------------------------------------------------------- |
 | `GET /api/repositories`                        | every target with its status                              |
 | `GET /api/repositories/:id`                    | one target's state, archives and actions                  |
+| `GET /api/calendar`                            | each target's last 30 days: archives made and backups failed per day |
 | `POST /api/repositories/:id/actions/:action`   | start an action, such as `run_backup` or `check_repo`     |
 | `GET /api/runs`, `GET /api/runs/:id`           | runs, filtered by `target`, `host`, `job`, `task`, kind and outcome, and one run's output |
 | `POST /api/runs/:id/cancel`, `/retry`          | stop or rerun a run                                       |

@@ -186,6 +186,16 @@ describe("repositories", () => {
     expect(orbit).toMatchObject({ id: "orbit", archive_count: 2, running_run: null, target_id: "orbit", host: "local", job: "orbit", repository: "orbit" });
   });
 
+  it("gives each repository's last 30 days, today last", async () => {
+    await poller.poll("orbit");
+
+    const calendar = (await get("/api/calendar")).json();
+
+    expect(calendar.calendar_days).toBe(30);
+    expect(calendar.repositories.map((repository: { id: string }) => repository.id)).toEqual(["orbit"]);
+    expect(calendar.repositories[0].days).toHaveLength(30);
+  });
+
   it("maps a repository without a host onto this server, from its sources", async () => {
     await poller.poll("orbit");
 

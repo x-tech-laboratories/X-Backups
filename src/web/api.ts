@@ -68,6 +68,8 @@ export interface RepositorySummary {
   stats: Stats | null;
   canary: { ok: boolean; checked_epoch: number; detail: string } | null;
   checks_passed: boolean | null;
+  // When the oldest of its checks last passed.
+  checks_ok_epoch: number | null;
   running_run: Run | null;
   source: "declared" | "page";
 }
@@ -452,4 +454,17 @@ export function query(values: Record<string, string | number | null | undefined>
 
 export function repository_path(id: string): string {
   return `/api/repositories/${encodeURIComponent(id)}`;
+}
+
+// One local day of a repository's calendar.
+export interface BackupDay {
+  day: string;
+  archives: number;
+  failed_backups: number;
+}
+
+// Each repository the viewer sees with its last days, oldest first.
+export interface Calendar {
+  calendar_days: number;
+  repositories: { id: string; days: BackupDay[] }[];
 }

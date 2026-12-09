@@ -1,10 +1,11 @@
 // The Overview's cards: tiles that open filtered views, what needs attention and why (by target, agent and task), the
-// backup flow from folders through jobs to repositories, backup ages and sizes, runs and archives over time, host
+// backup flow from folders through jobs to repositories, backup ages, health and sizes, each target's last 30 days,
+// runs and archives over time, host
 // health, what runs now and next, and every target. The page's dashboards place them beside chart cards over the
 // data sets of `dashboard_data`.
 
 import { start_of_day } from "@x-tech-laboratories/x-app/dates";
-import { age, duration, now_seconds, size, stamp, until } from "@x-tech-laboratories/x-app/web/format";
+import { age, duration, now_seconds, plural, size, stamp, until } from "@x-tech-laboratories/x-app/web/format";
 import { Chip } from "@x-tech-laboratories/x-app/web/react/badges";
 import { Segmented } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Tile, Tiles } from "@x-tech-laboratories/x-app/web/react/layout";
@@ -15,9 +16,11 @@ import { one_of } from "@x-tech-laboratories/x-app/web/prefs";
 import { link } from "@x-tech-laboratories/x-app/web/router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { failing, overdue, repository_reasons, timer_problem } from "../attention.ts";
-import { api, query, repository_path, type History, type HostRow, type HostSample, type Run, type RepositorySummary, type TaskView, type TimerRow } from "../api.ts";
-import { LineChart, Meters, Timeline, type Meter } from "@x-tech-laboratories/x-app/web/react/charts";
-import { RunBadge, use_changes } from "../ui.tsx";
+import { api, query, repository_path, type BackupDay, type Calendar, type History, type HostRow, type HostSample, type Run, type RepositorySummary, type TaskView, type TimerRow } from "../api.ts";
+import { DayGrid, LineChart, Meters, Timeline, type DayCell, type Meter } from "@x-tech-laboratories/x-app/web/react/charts";
+import { DataTable } from "@x-tech-laboratories/x-app/web/react/table";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
+import { HealthBadge, RunBadge, use_changes } from "../ui.tsx";
 import { agent_away, HostHealth } from "./hosts.tsx";
 import { MapCard } from "./map.tsx";
 import { RepositoryCard, status_rank, target_label, touches } from "./shared.tsx";
@@ -127,6 +130,8 @@ export const ready_cards: ReadyCardKind[] = [
   { name: "attention", label: "Needs attention", default_size: { w: 6, h: 7 }, render: () => <FleetCard>{(fleet) => <AttentionList {...fleet} />}</FleetCard> },
   { name: "map", label: "What is backed up where", default_size: { w: 12, h: 10 }, render: () => <MapCard /> },
   { name: "backup_ages", label: "Time since last backup", default_size: { w: 6, h: 7 }, render: () => <FleetCard>{(fleet) => <BackupAges repositories={fleet.repositories} />}</FleetCard> },
+  { name: "backup_health", label: "Backup health", default_size: { w: 12, h: 7 }, render: () => <FleetCard>{(fleet) => <BackupHealth repositories={fleet.repositories} />}</FleetCard> },
+  { name: "calendar", label: "Last 30 days", default_size: { w: 12, h: 7 }, render: () => <CalendarCard /> },
   { name: "storage", label: "Storage per repository", default_size: { w: 6, h: 7 }, render: () => <FleetCard>{(fleet) => <StorageBars repositories={fleet.repositories} />}</FleetCard> },
   { name: "activity", label: "Activity", default_size: { w: 12, h: 7 }, render: () => <ActivityCard /> },
   { name: "host_health", label: "Host health", default_size: { w: 12, h: 5 }, render: () => <FleetCard>{(fleet) => <HostHealth samples={fleet.samples} />}</FleetCard> },
@@ -229,6 +234,78 @@ function BackupAges({ repositories }: { repositories: RepositorySummary[] }) {
     };
   });
   return <Meters rows={rows} message="No repositories yet." />;
+}
+
+// How stale a repository is against its max age, a repository with no archive the stalest of all.
+function staleness(repository: RepositorySummary, now: number): number {
+  return repository.last_backup_epoch ? (now - repository.last_backup_epoch) / repository.max_age : Infinity;
+}
+
+// Every repository's health in one table, stalest first: its level, last backup against its max age, checks and canary.
+export function BackupHealth({ repositories }: { repositories: RepositorySummary[] }) {
+  const now = now_seconds();
+  const rows = [...repositories].sort((first, second) => staleness(second, now) - staleness(first, now) || first.name.localeCompare(second.name));
+  const healthy = repositories.filter((repository) => repository.level === "ok").length;
+  if (repositories.length === 0) return <Empty title="No repositories yet." />;
+  return (
+    <>
+    <p className="muted small">{`${healthy} of ${plural(repositories.length, "target")} healthy, stalest first`}</p>
+    <DataTable<RepositorySummary> rows={rows} row_key={(repository) => repository.id} caption="Backup health"
+      columns={[
+        { label: "Target", cell: (repository) => <a href={link(["repositories", repository.id])}>{target_label(repository)}</a> },
+        { label: "Health", cell: (repository) => <HealthBadge level={repository.level} /> },
+        { label: "Last backup", cell: (repository) => <Age epoch={repository.last_backup_epoch} missing="never" /> },
+        { label: "Max age", cell: (repository) => duration(repository.max_age) },
+        { label: "Checks", cell: (repository) => verdict(repository.checks_passed, repository.checks_ok_epoch) },
+        { label: "Canary", cell: (repository) => verdict(repository.canary?.ok ?? null, repository.canary?.checked_epoch ?? null) },
+      ]} />
+    </>
+  );
+}
+
+// A check's or canary's outcome and when it last passed, or a dash when none is set up.
+function verdict(passed: boolean | null, epoch: number | null): ReactNode {
+  if (passed === null) return <span className="muted">—</span>;
+  return <span className={passed ? undefined : "tone-bad"}>{passed ? "passed" : "failed"}{epoch ? `, ${age(epoch)}` : ""}</span>;
+}
+
+// ── Calendar ─────────────────────────────────────────────────────────────────
+
+const day_legend: [string, string][] = [
+  ["backed up", "var(--status-success)"],
+  ["backed up after a failure", "var(--status-warning)"],
+  ["only failures", "var(--status-danger)"],
+  ["nothing", "var(--border-default)"],
+];
+
+// A day's cell: green with archives and no failed backup, amber with both, red with only failures, grey with neither.
+export function day_cell(day: BackupDay): DayCell {
+  const parts = [...(day.archives > 0 ? [plural(day.archives, "archive")] : []), ...(day.failed_backups > 0 ? [plural(day.failed_backups, "failed backup")] : [])];
+  const state = day.archives > 0 ? (day.failed_backups > 0 ? "warn" : "pass") : day.failed_backups > 0 ? "fail" : "none";
+  return { state, title: parts.length > 0 ? parts.join(", ") : "no archive" };
+}
+
+// A day such as "2026-12-09" as "9 Dec".
+export function short_day(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year!, month! - 1, date!).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+function CalendarCard() {
+  const calendar = use_resource(() => api<Calendar>("/api/calendar"), []);
+  use_changes((changes) => { if (touches(changes, null, ["repository", "run", "config"])) calendar.reload(true); });
+  return <FleetCard>{(fleet) => <Loaded resource={calendar}>{(found) => <BackupCalendar repositories={fleet.repositories} calendar={found} />}</Loaded>}</FleetCard>;
+}
+
+// One row per repository of its last 30 days, by name.
+export function BackupCalendar({ repositories, calendar }: { repositories: RepositorySummary[]; calendar: Calendar }) {
+  const days_of = new Map(calendar.repositories.map((entry) => [entry.id, entry.days]));
+  const shown = [...repositories].filter((repository) => days_of.has(repository.id)).sort((first, second) => target_label(first).localeCompare(target_label(second)));
+  const days = calendar.repositories[0]?.days.map((day) => short_day(day.day)) ?? [];
+  return (
+    <DayGrid title={`Last ${calendar.calendar_days} days`} days={days} legend={day_legend} message="No repositories yet."
+      rows={shown.map((repository) => ({ label: target_label(repository), href: link(["repositories", repository.id]), cells: days_of.get(repository.id)!.map(day_cell) }))} />
+  );
 }
 
 // A storage bar turns amber at the first share of its limit and red at the second, as BorgWarehouse colours its quota bars.

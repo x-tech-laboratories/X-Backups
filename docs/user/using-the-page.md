@@ -25,6 +25,10 @@ The Overview dashboard starts with:
   repositories they write to under the hosts storing them. Lines take their target's health, and hovering a box
   lights everything upstream and downstream of it, such as a folder's jobs and the repositories they write to.
 - The time since each target's last backup and each repository's storage bar.
+- **Backup health**: every target in one table, the stalest against its max age first, with its health, last backup,
+  max age, and whether its checks and restore canary passed and when, under a count of how many are healthy.
+- **Last 30 days**: one row per target and one cell per day, green when it made an archive, amber when it made one
+  after a failed backup, red when it only failed, and grey when nothing happened. Hovering a cell says what the day held.
 - Runs and archives over the last 24 hours or 7 days, each host's health, the runs going now, the next task and
   timer runs, the total stored over time, and every target's card.
 

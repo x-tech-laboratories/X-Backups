@@ -10,7 +10,7 @@ import { send_error } from "@x-tech-laboratories/x-app/server/replies";
 import { acts_on_whole_repository, repository_actions, scope_of, sees, sees_whole_repository, writers, type Scope, type World } from "./access.ts";
 import type { AgentHub } from "./agents/hub.ts";
 import { grants_of, has_role } from "./auth.ts";
-import { calendar_since, health, repository_health } from "./health.ts";
+import { backup_days, calendar_days, calendar_since, health, repository_health } from "./health.ts";
 import { backup_map, map_entry, map_links } from "./map.ts";
 import { metrics_text } from "./metrics.ts";
 import { browser_rows } from "./borg/parsing.ts";
@@ -228,6 +228,13 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
         .map((action) => ({ ...action, state: repository.action_state(action) })),
       ...repository_extras(request, watched),
     };
+  });
+
+  // Each repository the viewer sees with its last 30 days, for the Overview's calendar.
+  app.get("/api/calendar", async (request) => {
+    const now = Math.floor(Date.now() / 1000);
+    const since = calendar_since(now);
+    return { calendar_days, repositories: watched_by(request).map((watched) => ({ id: watched.repository.id, days: backup_days(store.backup_activity(watched.repository.id, since), now) })) };
   });
 
   app.get<{ Params: { id: string }; Querystring: { since?: string } }>("/api/repositories/:id/history", async (request, reply) => {
@@ -856,6 +863,7 @@ function summary(watched: Watched) {
     stats: state.stats,
     canary: state.canary,
     checks_passed: state.checks?.passed ?? null,
+    checks_ok_epoch: state.checks?.oldest_ok_epoch ?? null,
     running_run: repository.runs?.running() ?? null,
     source: watched.config.source,
   };
