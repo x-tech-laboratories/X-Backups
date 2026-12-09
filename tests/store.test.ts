@@ -134,6 +134,19 @@ describe("runs", () => {
     expect(store.run_row(run_id)!.ended_epoch).not.toBeNull();
   });
 
+  it("reads when each archive was made and each backup run failed, since a time", () => {
+    store.apply("orbit", new CollectResult({ state: state_with({ archives: [{ name: "a1", epoch: 10 }, { name: "a2", epoch: 20 }] }) }), { poll: true, epoch: 1 });
+    const runs = store.runs_for(orbit);
+    runs.finish(runs.create("backup", "borg create"), "failed", { exit_code: 2 });
+    runs.finish(runs.create("check", "borg check"), "failed", { exit_code: 2 });
+    runs.finish(runs.create("backup", "borg create"), "succeeded", { exit_code: 0 });
+
+    const activity = store.backup_activity("orbit", 15);
+    expect(activity.archives).toEqual([20]);
+    expect(activity.failed_backups).toHaveLength(1);
+    expect(store.backup_activity("tide", 0)).toEqual({ archives: [], failed_backups: [] });
+  });
+
   it("narrows the run list by target, entity, kind, state and start, a page at a time", () => {
     const runs = store.runs_for(orbit);
     const check = runs.create("check-data", "borg check");

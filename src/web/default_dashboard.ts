@@ -1,5 +1,5 @@
 // The dashboard the Overview starts with, and goes back to on Reset: the fleet at a glance, what needs attention, how
-// the week's runs went, what is backed up where, backup ages and storage, activity, host health, what runs now and
+// the week's runs went, what is backed up where, backup ages and storage, each target's health and last 30 days, activity, host health, what runs now and
 // next, what is stored over time, and every target.
 
 import { new_chart_card, type ChartCard, type Dashboard, type DashboardCard, type DashboardPlace, type DataSet } from "@x-tech-laboratories/x-app/dashboard";
@@ -24,6 +24,8 @@ const cards: [card: DashboardCard, width: number, height: number][] = [
   [ready("map"), 12, 10],
   [ready("backup_ages"), 6, 7],
   [ready("storage"), 6, 7],
+  [ready("backup_health"), 12, 7],
+  [ready("calendar"), 12, 7],
   [ready("activity"), 12, 7],
   [ready("host_health"), 12, 5],
   [ready("running"), 6, 5],

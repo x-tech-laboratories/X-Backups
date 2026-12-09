@@ -85,7 +85,7 @@ src/
     schedule.ts      parses and describes schedules: durations, presets, times of day, cron
     access.ts        what each user sees, from the jobs they are granted
     auth.ts          the role each route needs
-    health.ts        ok, warning or critical per repository, with reasons
+    health.ts        ok, warning or critical per repository, with reasons, ages and a 30-day calendar
     metrics.ts       Prometheus text for /metrics
     map.ts           the backup flow drawn on the Overview
     timers.ts        reads a host's systemd backup timers

@@ -7,8 +7,25 @@ sidebar:
 ## Health check
 
 `/api/health` needs no sign-in, so X-Monitor or any HTTP check can poll it. Its `status` is `ok`, `warning` or
-`critical`, the worst of the repositories', each listed with its reasons. It answers 503 when critical, so a plain
-HTTP check alerts on that without reading the body.
+`critical`, the worst of the repositories'. It answers 503 when critical, so a plain HTTP check alerts on that without
+reading the body.
+
+Below the status, `counts` says how many repositories sit at each level (`total`, `ok`, `warning`, `critical`), and
+`repositories` lists each target with:
+
+| Field                                   | Holds                                                                   |
+| :-------------------------------------- | :---------------------------------------------------------------------- |
+| `id`, `name`, `host`, `job`, `repository` | which target it is                                                    |
+| `poll`, `level`, `reasons`              | the last poll's status, the target's level and why                      |
+| `last_poll_epoch`, `last_backup_epoch`  | when it was last polled and when its newest archive was made            |
+| `backup_age`, `max_age`, `warn_age`     | seconds since that archive, and the ages at which it turns critical and warns |
+| `archive_count`                         | how many archives the repository holds                                  |
+| `checks`, `canary`                      | whether the checks and the restore canary passed, and since when; null when not set up |
+| `days`                                  | the last `calendar_days` (30) local days, oldest first, each with its `archives` made, `failed_backups` and `state`: `pass`, `warn` (archives after a failure), `fail` or `none` |
+
+X-Monitor's `x_backups` monitor reads these to draw each repository's backup age and its 30-day calendar. The report
+names the targets but gives no paths, sizes or archive names; keep the server off the open internet if even the names
+should stay private.
 
 ## Prometheus
 
@@ -35,6 +52,7 @@ to scripts:
 | :--------------------------------------------- | :-------------------------------------------------------- |
 | `GET /api/repositories`                        | every target with its status                              |
 | `GET /api/repositories/:id`                    | one target's state, archives and actions                  |
+| `GET /api/calendar`                            | each target's last 30 days: archives made and backups failed per day |
 | `POST /api/repositories/:id/actions/:action`   | start an action, such as `run_backup` or `check_repo`     |
 | `GET /api/runs`, `GET /api/runs/:id`           | runs, filtered by `target`, `host`, `job`, `task`, kind and outcome, and one run's output |
 | `POST /api/runs/:id/cancel`, `/retry`          | stop or rerun a run                                       |

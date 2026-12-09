@@ -79,6 +79,11 @@ export const backups_api: Record<string, RouteToolSpec> = {
     params: [repository, { name: "download", schema: { type: "integer", minimum: 1 } }],
   },
   search: { route: "GET /api/search", description: "Finds repositories and archives whose names hold the text.", params: [{ name: "q", schema: text }] },
+  list_backup_days: {
+    route: "GET /api/calendar",
+    description: "Gives each repository target's last 30 local days, oldest first, with the archives made and the backup runs that failed on each.",
+    params: [],
+  },
   get_map: { route: "GET /api/map", description: "Shows which folders each job backs up and the repositories it writes them to, with each target's health.", params: [] },
   get_config: { route: "GET /api/config", description: "Shows how the config is kept, the fields a repository takes and the defaults with where each came from.", params: [] },
   list_config: {

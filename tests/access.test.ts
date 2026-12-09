@@ -136,6 +136,7 @@ describe("job access", () => {
 
     expect(ids(await call("GET", "/api/repositories", limited))).toEqual(["orbit"]);
     expect((await call("GET", "/api/map", limited)).json().repositories.map((repository: { id: string }) => repository.id)).toEqual(["orbit"]);
+    expect((await call("GET", "/api/calendar", limited)).json().repositories.map((repository: { id: string }) => repository.id)).toEqual(["orbit"]);
     expect((await call("GET", "/api/repositories/tide", limited)).statusCode).toBe(404);
     expect((await call("POST", "/api/repositories/tide/actions/run_backup", limited)).statusCode).toBe(404);
     expect((await call("GET", "/api/runs", limited)).json()).toEqual([]);

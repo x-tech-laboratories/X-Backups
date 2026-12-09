@@ -114,14 +114,22 @@ describe("health check", () => {
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok", repositories: [{ id: "orbit", poll: "online", level: "ok", reasons: [] }] });
+    const report = response.json();
+    expect(report).toMatchObject({ status: "ok", counts: { total: 1, ok: 1, warning: 0, critical: 0 }, repositories: [{ id: "orbit", poll: "online", level: "ok", reasons: [] }] });
+    // The calendar's last day is today, and each archive the poll listed counts on its own day.
+    const days = report.repositories[0].days;
+    expect(days).toHaveLength(30);
+    expect(days.at(-1).day).toBe("2026-10-01");
+    expect(days.filter((day: { archives: number }) => day.archives > 0)).toEqual([
+      { day: "2026-09-30", archives: 1, failed_backups: 0, state: "pass" }, { day: "2026-10-01", archives: 1, failed_backups: 0, state: "pass" },
+    ]);
   });
 
   it("warns, still answering 200, before a repository is polled", async () => {
     const response = await app.inject({ method: "GET", url: "/api/health" });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "warning", repositories: [{ id: "orbit", poll: null, level: "warning", reasons: [{ level: "warning", text: "not polled yet" }] }] });
+    expect(response.json()).toMatchObject({ status: "warning", counts: { total: 1, warning: 1 }, repositories: [{ id: "orbit", poll: null, level: "warning", reasons: [{ level: "warning", text: "not polled yet" }], last_backup_epoch: null, backup_age: null }] });
   });
 
   it("gives each repository in the list its level and reasons", async () => {
@@ -176,6 +184,16 @@ describe("repositories", () => {
     const [orbit] = (await get("/api/repositories")).json();
 
     expect(orbit).toMatchObject({ id: "orbit", archive_count: 2, running_run: null, target_id: "orbit", host: "local", job: "orbit", repository: "orbit" });
+  });
+
+  it("gives each repository's last 30 days, today last", async () => {
+    await poller.poll("orbit");
+
+    const calendar = (await get("/api/calendar")).json();
+
+    expect(calendar.calendar_days).toBe(30);
+    expect(calendar.repositories.map((repository: { id: string }) => repository.id)).toEqual(["orbit"]);
+    expect(calendar.repositories[0].days).toHaveLength(30);
   });
 
   it("maps a repository without a host onto this server, from its sources", async () => {
