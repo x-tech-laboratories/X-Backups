@@ -2,7 +2,7 @@
 // with Run now and a switch for an operator.
 
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
-import { Badge, Chip } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Badge, Chip, WordBadge } from "@x-tech-laboratories/x-app/web/react/badges";
 import { Switch } from "@x-tech-laboratories/x-app/web/react/controls";
 import { Empty } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
@@ -73,8 +73,8 @@ export function TasksTable({ tasks, refresh, with_owner = false, empty_hint }: T
 
 // When the task is next due, or that it runs now or waits, and why.
 function NextDue({ task }: { task: TaskView }) {
-  if (task.running) return <Badge tone="info">running</Badge>;
-  if (task.waiting) return <span><Badge tone="warn">waiting</Badge><div className="muted small">{task.waiting}</div></span>;
+  if (task.running) return <WordBadge word="running" />;
+  if (task.waiting) return <span><WordBadge word="waiting" /><div className="muted small">{task.waiting}</div></span>;
   if (!task.enabled) return <span className="muted">switched off</span>;
   if (task.next_due === null) return <span className="muted">{task.after ? "after the next backup" : "only by hand"}</span>;
   return <span title={stamp(task.next_due)}>{task.next_due <= now_seconds() ? "due now" : until(task.next_due)}</span>;
