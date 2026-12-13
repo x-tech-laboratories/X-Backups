@@ -1,7 +1,7 @@
 // Every job with its status rolled up from its targets, and one job's page: its sources and repositories, a target per
 // host and repository with its freshness, its tasks and its runs.
 
-import { Badge, StateBadge, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Badge, WordBadge } from "@x-tech-laboratories/x-app/web/react/badges";
 import { Crumbs, Facts, PageHeading, Section, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Empty, Loaded, Skeleton, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
 import { DataTable } from "@x-tech-laboratories/x-app/web/react/table";
@@ -9,7 +9,7 @@ import { Age } from "@x-tech-laboratories/x-app/web/react/time";
 import { age, duration, size, stamp, until } from "@x-tech-laboratories/x-app/web/format";
 import { link } from "@x-tech-laboratories/x-app/web/router";
 import { overdue } from "../attention.ts";
-import { api, query, type JobRow, type Level, type RepositorySummary, type Run, type SourceRow } from "../api.ts";
+import { api, query, type JobRow, type RepositorySummary, type Run, type SourceRow } from "../api.ts";
 import { can } from "../session.ts";
 import { HealthBadge, StatusBadge, use_changes } from "../ui.tsx";
 import { RunsTable, touches } from "./shared.tsx";
@@ -59,7 +59,7 @@ function NewestBackup({ targets }: { targets: RepositorySummary[] }) {
 function NextBackup({ job }: { job: JobRow }) {
   const task = job.tasks.find((item) => item.kind === "backup");
   if (task === undefined) return <span className="muted">—</span>;
-  if (task.running) return <Badge tone="info">running</Badge>;
+  if (task.running) return <WordBadge word="running" />;
   if (task.waiting) return <Badge tone="warn" title={task.waiting}>waiting</Badge>;
   if (!task.enabled || task.next_due === null) return <span className="muted">{task.enabled ? "by hand" : "switched off"}</span>;
   return <span title={stamp(task.next_due)}>{until(task.next_due)}</span>;
@@ -176,13 +176,11 @@ function TargetsTable({ targets }: { targets: RepositorySummary[] }) {
   );
 }
 
-const health_labels: Record<Level, [text: string, tone: Tone]> = { ok: ["OK", "good"], warning: ["Warning", "warn"], critical: ["Failing", "bad"] };
-
 // The target's health, with the first reason it is not OK beneath and every reason on hover; one not polled yet says so.
 function TargetStatus({ target }: { target: RepositorySummary }) {
   if (target.last_poll_epoch === null) return <StatusBadge status={null} />;
   return <>
-    <StateBadge labels={health_labels} state={target.level} title={target.reasons.map((reason) => reason.text).join("\n")} />
+    <HealthBadge level={target.level} detail={target.reasons.map((reason) => reason.text).join("\n")} />
     {target.reasons.slice(0, 1).map((reason) => <div key={reason.text} className="muted small">{reason.text}</div>)}
   </>;
 }

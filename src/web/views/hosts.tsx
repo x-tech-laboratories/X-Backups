@@ -3,7 +3,7 @@
 
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
 import { age, now_seconds, plural, size, stamp } from "@x-tech-laboratories/x-app/web/format";
-import { Badge, Chip, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Chip, WordBadge, type StateWord } from "@x-tech-laboratories/x-app/web/react/badges";
 import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
 import { confirm_dialog, Dialog, open_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
 import { Crumbs, Facts, PageHeading, Section, Toolbar, type Fact } from "@x-tech-laboratories/x-app/web/react/layout";
@@ -34,17 +34,17 @@ export function agent_state(host: HostRow): AgentState {
   return host.enrolled || host.agent_key !== null ? "offline" : "never_enrolled";
 }
 
-const agent_labels: Record<AgentState, [text: string, tone: Tone, title: string]> = {
-  built_in: ["built in", "good", "This server's own host, run by the agent built into it"],
-  connected: ["connected", "good", "Its agent is connected now"],
-  offline: ["offline", "bad", "It has a token or a declared key, but its agent is not connected"],
-  never_enrolled: ["never enrolled", "warn", "No token has been issued, so no agent can connect"],
-  storage_only: ["no agent", "none", "A storage-only host holds repositories reached through borg serve, and runs no agent"],
+const agent_words: Record<AgentState, [word: StateWord, detail: string, text?: string]> = {
+  built_in: ["connected", "This server's own host, run by the agent built into it", "Built in"],
+  connected: ["connected", "Its agent is connected now"],
+  offline: ["offline", "It has a token or a declared key, but its agent is not connected"],
+  never_enrolled: ["not_set_up", "No token has been issued, so no agent can connect"],
+  storage_only: ["none", "A storage-only host holds repositories reached through borg serve, and runs no agent", "No agent"],
 };
 
 export function AgentBadge({ host }: { host: HostRow }) {
-  const [text, tone, title] = agent_labels[agent_state(host)];
-  return <Badge tone={tone} title={title}>{text}</Badge>;
+  const [word, detail, text] = agent_words[agent_state(host)];
+  return <WordBadge word={word} detail={detail} text={text} />;
 }
 
 // Whether a managed host's agent is away, which holds its tasks and runs back.
@@ -259,7 +259,7 @@ function HostHeader({ host, refresh }: { host: HostRow; refresh: Refresh }) {
   const rows: Fact[] = [
     ["Kind", host.kind],
     ["Address", host.address ?? "none, this server"],
-    ["Agent", agent_labels[state][2]],
+    ["Agent", agent_words[state][1]],
     ...host.kind === "managed" && !host.own ? [["Login", login_text(host)] as Fact] : [],
     ["Sources", plural(host.sources.length, "source")],
     ["Repositories", `${host.repositories.length} ${host.repositories.length === 1 ? "repository" : "repositories"}`],
