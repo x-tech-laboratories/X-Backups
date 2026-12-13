@@ -73,7 +73,7 @@ describe("the x-backups server", { timeout: 30_000 }, () => {
     expect(settings.statusCode).toBe(200);
   });
 
-  it("offers its routes as MCP tools and documents them as routes", async () => {
+  it("offers its routes through MCP's search tools and documents them as routes", async () => {
     const { server } = await start();
     const login = await server.inject({ method: "POST", url: "/api/login", payload: { name: "root", password: "a long enough password", device: "tests" } });
     const token = (login.json() as { token: string }).token;
@@ -81,10 +81,11 @@ describe("the x-backups server", { timeout: 30_000 }, () => {
     const reply = await server.inject({
       method: "POST", url: "/api/mcp",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" },
-      payload: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+      payload: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search_tools", arguments: {} } }),
     });
     const data = /^data: (.+)$/m.exec(reply.body)?.[1] ?? reply.body;
-    const tools = (JSON.parse(data) as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
+    const found = (JSON.parse(data) as { result: { content: { text: string }[] } }).result.content[0]!.text;
+    const tools = (JSON.parse(found) as { tools: { name: string }[] }).tools.map((tool) => tool.name);
     const openapi = (await server.inject({ method: "GET", url: "/api/openapi.json", headers: { authorization: `Bearer ${token}` } })).json() as { paths: Record<string, unknown> };
 
     expect(token).toMatch(/^xb_/);

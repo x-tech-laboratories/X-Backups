@@ -48,11 +48,9 @@ let
     jobs = lib.mapAttrsToList entry cfg.jobs;
   };
 
-  config_file = json.generate "x-backups.json" (
+  # X-Backups' own keys in X-App's config file, beside the database and backups folder X-App names.
+  settings =
     {
-      # The base app's own keys: the state database and its backups, where the server kept them, and who signs in how.
-      database = "/var/lib/x-backups/x-backups.sqlite";
-      backups_folder = "/var/lib/x-backups/backups";
       admin_name = cfg.adminName;
       inherit (cfg) defaults;
       repositories = lib.mapAttrsToList repository_entry cfg.repositories;
@@ -61,8 +59,7 @@ let
       proxy_user_header = cfg.proxyLogin.header;
       trusted_proxies = cfg.proxyLogin.trustedProxies;
     }
-    // entity_lists
-  );
+    // entity_lists;
 
   # The page may add borg 2 repositories too, so only a declared-only setup without one goes without borg2.
   needs_borg2 =
@@ -107,6 +104,7 @@ let
 in
 {
   imports = [
+    (lib.mkRenamedOptionModule [ "services" "x-backups" "passwordHashFile" ] [ "services" "x-backups" "adminsFile" ])
     (lib.mkRemovedOptionModule [ "services" "x-backups" "sshKeyFile" ] ''
       X-Backups no longer logs in to hosts over SSH: each managed host runs the X-Backups agent
       (nixosModules.agent), which dials the server with its own token. A key borg itself uses for
@@ -115,85 +113,10 @@ in
   ];
 
   options.services.x-backups = {
-    enable = mkEnableOption "X-Backups, a web platform for managing borg backups";
-
-    package = mkOption {
-      type = types.package;
-      default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      defaultText = literalExpression "x-backups (from flake)";
-      description = "The X-Backups package to use.";
-    };
-
-    host = mkOption {
-      type = types.str;
-      default = "127.0.0.1";
-      description = "Address the web page and API listen on.";
-    };
-
-    port = mkOption {
-      type = types.port;
-      default = 7710;
-      description = "Port the web page and API listen on.";
-    };
-
-    openFirewall = mkOption {
-      type = types.bool;
-      default = false;
-      description = "Open the port in the firewall.";
-    };
-
-    passwordHashFile = mkOption {
-      type = types.str;
-      example = "/run/secrets/x-backups-password-hash";
-      description = ''
-        File holding the password hash written by `npm run hash-password`, for the admin named by
-        `adminName`. The page cannot change that admin's role or password; other users are added
-        on its Users page.
-      '';
-    };
-
     adminName = mkOption {
       type = types.str;
       default = "admin";
-      description = "The user name `passwordHashFile` logs in as.";
-    };
-
-    oidc = {
-      issuer = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        example = "https://id.example.org/realms/home";
-        description = ''
-          OpenID Connect issuer to log in through. Its user name claim must match an X-Backups
-          user an admin has added; the provider proves who someone is, the user decides their role.
-        '';
-      };
-      clientId = mkOption {
-        type = types.str;
-        default = "x-backups";
-        description = "The client id registered with the provider.";
-      };
-      clientSecretFile = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        description = "File holding the client secret.";
-      };
-      redirectUrl = mkOption {
-        type = types.nullOr types.str;
-        default = null;
-        example = "https://backups.example.org/api/auth/oidc/callback";
-        description = "The public URL of X-Backups' callback, as registered with the provider.";
-      };
-      label = mkOption {
-        type = types.str;
-        default = "single sign-on";
-        description = "What the login button names the provider as.";
-      };
-      usernameClaim = mkOption {
-        type = types.str;
-        default = "preferred_username";
-        description = "The ID token claim holding the X-Backups user name.";
-      };
+      description = "The user name a bare hash in `adminsFile` logs in as.";
     };
 
     proxyLogin = {
@@ -419,10 +342,6 @@ in
 
   config = mkIf cfg.enable {
     assertions = [
-      {
-        assertion = cfg.oidc.issuer == null || (cfg.oidc.clientSecretFile != null && cfg.oidc.redirectUrl != null);
-        message = "services.x-backups.oidc: an issuer needs clientSecretFile and redirectUrl too.";
-      }
     ]
     ++ lib.mapAttrsToList (name: repository: {
       assertion = !(repository ? passphrase);
@@ -430,81 +349,30 @@ in
     }) cfg.repositories
     ++ job_assertions;
 
+    services.x-backups.settings = settings;
+
+    # X-App's module runs the server; X-Backups adds borg, its agent's own settings and the repositories' passphrases.
     systemd.services.x-backups = {
-      description = "X-Backups";
-      wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
-      restartTriggers = [ config_file ];
-
       # Borg on this machine reaches an ssh:// repository through ssh.
       path = [
         pkgs.openssh
         pkgs.borgbackup
       ]
       ++ lib.optional needs_borg2 self.packages.${pkgs.stdenv.hostPlatform.system}.borg2;
-
       environment = {
-        X_BACKUPS_HOST = cfg.host;
-        X_BACKUPS_PORT = toString cfg.port;
-        X_BACKUPS_CONFIG = toString config_file;
-        X_BACKUPS_PASSWORD_HASH_FILE = "${credentials_directory}/password-hash";
         X_BACKUPS_STATE_DIR = "/var/lib/x-backups";
         X_BACKUPS_CONFIG_MODE = cfg.configMode;
         # Nothing on this machine declares X-Backups' settings beside its config.
         X_BACKUPS_DECLARED_FILE = "";
-      }
-      // lib.optionalAttrs (cfg.oidc.issuer != null) {
-        X_BACKUPS_OIDC_ISSUER = cfg.oidc.issuer;
-        X_BACKUPS_OIDC_CLIENT_ID = cfg.oidc.clientId;
-        X_BACKUPS_OIDC_CLIENT_SECRET_FILE = "${credentials_directory}/oidc-client-secret";
-        X_BACKUPS_OIDC_REDIRECT_URL = cfg.oidc.redirectUrl;
-        X_BACKUPS_OIDC_LABEL = cfg.oidc.label;
-        X_BACKUPS_OIDC_USERNAME_CLAIM = cfg.oidc.usernameClaim;
-      }
-      ;
-
+      };
       serviceConfig = {
-        ExecStart = lib.getExe cfg.package;
-        DynamicUser = true;
-        StateDirectory = "x-backups";
-        StateDirectoryMode = "0700";
-        LoadCredential = [
-          "password-hash:${cfg.passwordHashFile}"
-        ]
-        ++ lib.optional (cfg.oidc.issuer != null) "oidc-client-secret:${cfg.oidc.clientSecretFile}"
-        ++ passphrase_credentials;
-        Restart = "on-failure";
-        RestartSec = "5s";
+        LoadCredential = passphrase_credentials;
         # A restart stops only the server, so the long runs its built-in agent started, such as a backup, carry on and
         # are followed again from their output under the state directory.
         KillMode = "process";
-
-        CapabilityBoundingSet = "";
-        LockPersonality = true;
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectSystem = "strict";
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [ "@system-service" ];
-        UMask = "0077";
       };
     };
-
-    networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ cfg.port ];
   };
 }
