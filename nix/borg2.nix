@@ -90,6 +90,9 @@ python.pkgs.buildPythonApplication rec {
     shtab
   ];
 
+  # The beta caps msgpack below the version nixpkgs ships; borg 2 runs fine on the newer one.
+  pythonRelaxDeps = [ "msgpack" ];
+
   # A beta's own test suite takes long and tests borg rather than how X-Backups calls it.
   doCheck = false;
 
