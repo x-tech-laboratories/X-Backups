@@ -42,7 +42,8 @@ async function call(cookie: string, name: string, args: Record<string, unknown> 
     method: "POST",
     url: "/api/mcp",
     headers: { cookie, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": protocol_version },
-    payload: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+    // X-App lists three tools and runs each call through run_tool.
+    payload: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "run_tool", arguments: { name, arguments: args } } }),
   });
   expect(reply.statusCode).toBe(200);
   const data = reply.headers["content-type"]?.includes("text/event-stream") ? /^data: (.+)$/m.exec(reply.body)![1]! : reply.body;

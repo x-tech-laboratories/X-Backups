@@ -31,8 +31,13 @@
         devShells.android = x-app.lib.android_shell nixpkgs system;
       }
     ) // {
-      # X-Backups' own module rather than X-App's, since it declares the hosts, repositories, sources and jobs it watches.
-      nixosModules.default = import ./module.nix self;
+      # X-App's server module, with X-Backups' hosts, repositories, sources and jobs on top.
+      nixosModules.default = {
+        imports = [
+          (x-app.lib.module self app)
+          (import ./module.nix self)
+        ];
+      };
       nixosModules.agent = import ./agent-module.nix self;
     };
 }
