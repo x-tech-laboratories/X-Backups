@@ -16,7 +16,7 @@ Below the status, `counts` says how many repositories sit at each level (`total`
 | Field                                   | Holds                                                                   |
 | :-------------------------------------- | :---------------------------------------------------------------------- |
 | `id`, `name`, `host`, `job`, `repository` | which target it is                                                    |
-| `poll`, `level`, `reasons`              | the last poll's status, the target's level and why                      |
+| `poll`, `level`, `reasons`              | the last poll's status, the target's level and why; a failed or overdue check is named, such as `extract check last run failed: …` |
 | `last_poll_epoch`, `last_backup_epoch`  | when it was last polled and when its newest archive was made            |
 | `backup_age`, `max_age`, `warn_age`     | seconds since that archive, and the ages at which it turns critical and warns |
 | `archive_count`                         | how many archives the repository holds                                  |

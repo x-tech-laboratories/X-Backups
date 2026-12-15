@@ -690,7 +690,7 @@ export class BorgRepository {
     if (oks.length > 0 && problems.length === 0) {
       logs.push([`Repository checks passed, oldest ${format_age(now - Math.min(...oks))}`, "INFO"]);
     }
-    return { checks: states, passed: problems.length === 0, oldest_ok_epoch: oks.length > 0 ? Math.min(...oks) : 0 };
+    return { checks: states, passed: problems.length === 0, problems, oldest_ok_epoch: oks.length > 0 ? Math.min(...oks) : 0 };
   }
 
   // ── Actions ────────────────────────────────────────────────────────────────

@@ -689,11 +689,13 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   // The jobs writing to a target's repository, its other targets and its own tasks, as far as the viewer sees them.
   const repository_extras = (request: FastifyRequest, watched: Watched) => {
     const shown = scope(request);
-    const repository = target_key(watched.config).repository;
+    const { repository, job } = target_key(watched.config);
     return {
       writers: writers(repository, world()).filter((job) => sees(shown, { kind: "job", name: job })),
       repository_targets: watched_by(request).filter((other) => other !== watched && target_key(other.config).repository === repository).map(summary),
-      tasks: visible_tasks(request).filter((task) => task.owner_kind === "repository" && task.owner === repository),
+      // The job's own checks (archives, extract) judge this repository too, so they show beside its compact and checks.
+      tasks: visible_tasks(request).filter((task) => (task.owner_kind === "repository" && task.owner === repository)
+        || (task.owner_kind === "job" && task.owner === job && task.kind === "check")),
     };
   };
 

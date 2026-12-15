@@ -18,6 +18,30 @@ function watched(config: BorgConfig, ages: { backup: number; check?: number; can
   return { config: { name: "orbit", host: null, interval_in_seconds: 300, borg: {}, source: "file" } as unknown as Watched["config"], repository, status: "online" };
 }
 
+// ── Checks ───────────────────────────────────────────────────────────────────
+
+describe("check reasons", () => {
+  it("names each failed or overdue check instead of a bare failure", () => {
+    const target = watched({ max_age: "1d" }, { backup: hour });
+    target.repository.state.checks = {
+      checks: {}, passed: false, oldest_ok_epoch: 0,
+      problems: ["extract check last run failed: check-extract exited with status 2", "data check has not run within check_kinds.data of 32 days"],
+    };
+
+    expect(repository_health(target, now)).toEqual({ level: "critical", reasons: [
+      { level: "critical", text: "extract check last run failed: check-extract exited with status 2" },
+      { level: "critical", text: "data check has not run within check_kinds.data of 32 days" },
+    ] });
+  });
+
+  it("falls back to the general reason for a record kept before problems were stored", () => {
+    const target = watched({ max_age: "1d" }, { backup: hour });
+    target.repository.state.checks = { checks: {}, passed: false, oldest_ok_epoch: 0 };
+
+    expect(repository_health(target, now).reasons).toEqual([{ level: "critical", text: "a check failed or is overdue" }]);
+  });
+});
+
 // ── Backup age ───────────────────────────────────────────────────────────────
 
 describe("backup age", () => {
