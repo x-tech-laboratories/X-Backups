@@ -14,7 +14,6 @@ import { Fragment, useState, type MouseEvent } from "react";
 import { run_action, type ActionTarget } from "../actions.tsx";
 import { api, query, repository_path, type Archive, type BrowserRow, type Diff, type DiffChange, type Listing, type RepositoryDetail } from "../api.ts";
 import { host, is_portal, save_from_daemon } from "../daemon.ts";
-import { can } from "../session.ts";
 import { use_changes } from "../ui.tsx";
 import { delete_archive } from "./repository.tsx";
 import { touches } from "./shared.tsx";
@@ -39,8 +38,6 @@ export function ArchiveView({ id, name }: { id: string; name: string }) {
   const body = () => {
     if (repository === null) return <Skeleton lines={6} />;
     if (archive === null) return null;
-    // What is inside an archive is backed-up data, which the server shows only to operators.
-    if (!can("operator")) return <Empty title="Reading what is inside an archive needs the operator role." hint="An admin can change your role on the Users page." />;
     if (tab === "files") return <FilesTab base={base} archive={archive.name} restore_dir={repository.restore_dir} target={target} />;
     return <ChangesTab base={base} archive={archive.name} older={older} />;
   };
@@ -74,7 +71,7 @@ function ArchiveHeader({ repository, index, tab, target }: { repository: Reposit
   const delta = (now: number | undefined, before: number | undefined, format: (value: number) => string) =>
     now === undefined || before === undefined ? null : <span className="muted small">{` (${format(now - before)} since the one before)`}</span>;
   return (
-    <PageHeading title={archive.name} actions={can("operator") && repository.allow_delete && (
+    <PageHeading title={archive.name} actions={repository.allow_delete && (
       <button className="danger" onClick={() => delete_archive(target, archive.name, () => { location.hash = link(["repositories", repository.id, "archives"]); })}>Delete archive</button>
     )}>
       <Stepper label="Step through archives" previous={step(older, "← Older")} position={`${repository.archives.length - index} of ${repository.archives.length}`} next={step(newer, "Newer →")} />

@@ -15,7 +15,7 @@ function make_app() {
 }
 
 async function login(app: Awaited<ReturnType<typeof build_app>>, password: string) {
-  return app.inject({ method: "POST", url: "/api/login", payload: { name: "admin", password } });
+  return app.inject({ method: "POST", url: "/api/login", payload: { password } });
 }
 
 describe("password hashes", () => {

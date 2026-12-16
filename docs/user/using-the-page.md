@@ -4,7 +4,7 @@ sidebar:
   order: 6
 ---
 
-The sidebar holds Overview, Hosts, Repositories, Sources, Jobs, Runs, Schedules, Events and Users, with your account,
+The sidebar holds Overview, Hosts, Repositories, Sources, Jobs, Runs, Schedules, Events and Configuration, with your account,
 the theme and Settings at its foot. Each entity's page links to the others it names. The header searches repositories
 and archives by name and shows the runs in progress. The page updates live; when the live connection drops it says
 so and refreshes every 15 seconds until it is back.
@@ -47,7 +47,7 @@ a line, a donut, meters, a treemap or a table:
 
 Each host's kind, agent state (built in, connected, offline or never enrolled), version, last seen, health and
 counts. A host's page shows its health over time, its sources, the repositories stored there, the targets running
-there, its runs and timers. An admin enrols or revokes its agent there; see [Agents](/user/agents/).
+there, its runs and timers. The owner enrols or revokes its agent there; see [Agents](/user/agents/).
 
 ## Repositories
 
@@ -125,14 +125,18 @@ switcher on phones, and the tasks and timers as tables.
 
 ## Events
 
-Every event across the targets you can see: polls that changed state, runs, config changes. Searchable, filterable
+Every event across the targets: polls that changed state, runs, config changes. Searchable, filterable
 and paged.
 
 ## Settings
 
+Settings, at the foot of the sidebar, is X-App's Settings page: Appearance, Your account with its tokens, the Backups
+section and the rest every X-app shares. There is no Users page, since an install has one owner; see
+[Signing in and access](/user/users-and-access/).
+
 In the desktop and Android apps, Settings starts with Connections: the X-Backups servers this device knows, the one
 in use marked Connected, and a form to add one (see [Getting started](/user/getting-started/#desktop-and-android-apps)).
 
-The defaults, each host, repository, source and job as written, and for admins the Backups section for the
+The defaults, each host, repository, source and job as written, and the Backups section for the
 X-Backups database itself (see [Monitoring and integrations](/user/monitoring/)). Whether entities can be changed here
 depends on the config mode; see [Editing from the page](/user/editing-from-the-page/).

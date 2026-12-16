@@ -44,7 +44,7 @@ Changing or removing the key hangs up on its agent.
 
 ## Enrolling a host with a token
 
-A host with no declared key signs in with a token instead. An admin presses **Enrol agent** on the host's page, which
+A host with no declared key signs in with a token instead. The owner presses **Enrol agent** on the host's page, which
 shows the token once with the `services.x-backups-agent` options and the variables for a host without NixOS. Put the
 token in a file on the host and give the agent `tokenFile` in place of `keyFile`. Issuing a new token hangs up on an
 agent using the old one, and the host's page revokes it.

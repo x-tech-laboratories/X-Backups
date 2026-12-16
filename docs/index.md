@@ -32,8 +32,7 @@ how healthy every backup is.
   canary results, charted per repository.
 - **Restore from the page.** Browse any archive, compare it with the one before, and restore or download files and
   folders.
-- **Shared safely.** Viewers, operators and admins, each granted the jobs they may see, with a second factor, single
-  sign-on, API tokens, Prometheus metrics and MCP tools for AI clients.
+- **Kept safe.** One owner per install, with a second factor, single sign-on, API tokens, Prometheus metrics and MCP tools for AI clients.
 - **Watched from outside.** `/api/health` answers ok, warning or critical, so X-Monitor or any HTTP check alerts when a
   backup goes stale or fails.
 

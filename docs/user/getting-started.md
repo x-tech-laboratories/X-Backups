@@ -48,17 +48,18 @@ key. Borg on the server reaches an `ssh://` repository through the system's ssh,
 Put the server behind a reverse proxy with HTTPS: agents connect over `wss://`, since repository passphrases travel
 over that connection.
 
-## The admin password
+## The owner's password
 
-The first user is the admin, who signs in with the password whose hash is in `passwordHashFile`
+An install has one owner, who signs in with the password whose hash is in `adminsFile`
 (`X_BACKUPS_PASSWORD_HASH_FILE` outside NixOS). Write that file with:
 
 ```sh
 npm run hash-password -- <file>
 ```
 
-It asks for the password and writes the file readable only by you. The admin is called `admin` unless `adminName`
-(`admin_name` in the config, `adminName` in the module) says otherwise.
+It asks for the password and writes the file readable only by you. Single sign-on and a reverse proxy know the owner
+as `admin` unless `adminName` (`admin_name` in the config) says otherwise; see
+[Signing in and access](/user/users-and-access/).
 
 ## Without NixOS
 
@@ -76,8 +77,8 @@ from. The server needs `borg` and `ssh` on its `PATH` for the built-in agent.
 
 | Variable                       | What it sets                                                     |
 | :----------------------------- | :--------------------------------------------------------------- |
-| `X_BACKUPS_CONFIG`             | the declared config file, which also names the state database (`database`), its backups (`backups_folder`) and the admin's name (`admin_name`) |
-| `X_BACKUPS_PASSWORD_HASH_FILE` | the admin's password hash                                        |
+| `X_BACKUPS_CONFIG`             | the declared config file, which also names the state database (`database`), its backups (`backups_folder`) and the owner's name for single sign-on (`admin_name`) |
+| `X_BACKUPS_PASSWORD_HASH_FILE` | the owner's password hash                                        |
 | `X_BACKUPS_STATE_DIR`          | where the database and page-managed config live, `state/` by default |
 | `X_BACKUPS_CONFIG_MODE`        | `declarative`, `mixed` or `page`; see [Editing from the page](/user/editing-from-the-page/) |
 | `X_BACKUPS_TIMEZONE`           | the time zone schedules are read in, the server's own by default |
@@ -86,7 +87,7 @@ Run the agent on other hosts as described in [Agents](/user/agents/).
 
 ## First sign-in
 
-Open the page and sign in as the admin. The Overview shows every target's health as soon as the first polls finish,
+Open the page and sign in with the owner's password. The Overview shows every target's health as soon as the first polls finish,
 and the Hosts page shows which agents have connected. From there, see [Using the page](/user/using-the-page/).
 
 ## Desktop and Android apps

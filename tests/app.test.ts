@@ -69,7 +69,7 @@ beforeEach(async () => {
     return command.includes("borg") && command.includes("list") ? cmd_result(0, LIST, "") : cmd_result(0, "", "");
   }, fake_stream);
   app = await build_app({ password_hash, poller, store });
-  const login = await app.inject({ method: "POST", url: "/api/login", payload: { name: "admin", password: "correct horse" } });
+  const login = await app.inject({ method: "POST", url: "/api/login", payload: { password: "correct horse" } });
   cookie = String(login.headers["set-cookie"]).split(";")[0];
 });
 
@@ -159,7 +159,7 @@ describe("portal apps", () => {
   });
 
   it("signs a device in for a token its requests carry in place of a session", async () => {
-    const login = await app.inject({ method: "POST", url: "/api/login", headers: { origin }, payload: { name: "admin", password: "correct horse", device: "X-Backups on Android" } });
+    const login = await app.inject({ method: "POST", url: "/api/login", headers: { origin }, payload: { password: "correct horse", device: "X-Backups on Android" } });
     const { token } = login.json() as { token: string };
 
     const answer = await app.inject({ method: "GET", url: "/api/repositories", headers: { origin, authorization: `Bearer ${token}` } });
@@ -290,7 +290,7 @@ describe("downloads", () => {
     const download = app.inject({ method: "GET", url: "/api/repositories/orbit/download?archive=a1&kind=tar&path=etc", headers: { cookie } });
     await new Promise((resolve) => setTimeout(resolve, 20));
     const [running] = (await get("/api/repositories/orbit")).json().downloads;
-    expect(running).toMatchObject({ who: "admin", what: "etc from a1" });
+    expect(running).toMatchObject({ who: "the owner", what: "etc from a1" });
 
     expect((await post(`/api/repositories/orbit/downloads/${running.id}/stop`)).json()).toEqual({ ok: true });
     // A stopped download cuts the connection, so the browser marks it failed rather than complete.
@@ -503,7 +503,7 @@ describe("config from the page", () => {
     const editable_hub = new AgentHub(new AgentTokens(editable_store), { local: { host: "local", agent: new FakeAgent() } });
     editable_poller = new Poller(sources.config(), editable_store, editable_hub, async () => cmd_result(0, LIST, ""));
     editable_app = await build_app({ password_hash, poller: editable_poller, store: editable_store, sources });
-    const login = await editable_app.inject({ method: "POST", url: "/api/login", payload: { name: "admin", password: "correct horse" } });
+    const login = await editable_app.inject({ method: "POST", url: "/api/login", payload: { password: "correct horse" } });
     session = String(login.headers["set-cookie"]).split(";")[0];
   });
 

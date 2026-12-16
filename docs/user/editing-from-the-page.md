@@ -12,7 +12,7 @@ sidebar:
 | `mixed`       | keeps what the file declares locked, and may add hosts, repositories, sources and jobs, and set the defaults the file leaves open |
 | `page`        | the same, with `X_BACKUPS_CONFIG` optional                                       |
 
-In `mixed` and `page` modes an admin adds, changes and removes entities in Settings: picking a job's sources and
+In `mixed` and `page` modes the owner adds, changes and removes entities in Settings: picking a job's sources and
 repositories from lists, and writing its tasks with presets and their meaning in words. Each field is checked as you
 save, with the message beside the field. A declared entity shows the same form read-only.
 
@@ -29,5 +29,6 @@ declared config, press **Show as Nix** or **Show as JSON** on its form and copy 
 file; once declared it shadows the page copy, which can then be deleted.
 
 
-Anyone who can sign in to a page that edits the config can make X-Backups run commands as its user and as each agent's
-user, through fields such as `rsh`, `borg_bin` and `passphrase_command`. Grant the admin role accordingly.
+Whoever can sign in to a page that edits the config can make X-Backups run commands as its user and as each agent's
+user, through fields such as `rsh`, `borg_bin` and `passphrase_command`. Keep the owner's password and any token that is
+not read-only accordingly.

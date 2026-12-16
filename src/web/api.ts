@@ -152,7 +152,7 @@ export interface JobRow {
   sources: string[];
   repositories: string[];
   settings: Record<string, unknown>;
-  // The worst of its targets, or null when it has none the viewer sees.
+  // The worst of its targets, or null when it has none.
   level: Level | null;
   targets: RepositorySummary[];
   tasks: TaskView[];
@@ -465,7 +465,7 @@ export interface BackupDay {
   state: "pass" | "warn" | "fail" | "none";
 }
 
-// Each repository the viewer sees with its last days, oldest first.
+// Each repository with its last days, oldest first.
 export interface Calendar {
   calendar_days: number;
   repositories: { id: string; days: BackupDay[] }[];

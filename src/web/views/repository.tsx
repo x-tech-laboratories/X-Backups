@@ -21,7 +21,6 @@ import {
   type RepositoryConfig, type RepositoryDetail, type RepositorySummary, type TaskView, type TimerRow,
 } from "../api.ts";
 import { BarChart, LineChart, Strip } from "@x-tech-laboratories/x-app/web/react/charts";
-import { can } from "../session.ts";
 import { StatusBadge, use_changes } from "../ui.tsx";
 import { ConfigForm, ConfigReadOnly, ConfigTools, load_key, type ConfigFormHandle } from "./config_form.tsx";
 import { event_levels, EventsList, type Refresh, run_kinds, run_states, RunsTable, target_label, TimersTable, touches } from "./shared.tsx";
@@ -104,7 +103,7 @@ function RepositoryHeader({ repository, target }: { repository: RepositoryDetail
   const reasons = repository_reasons(repository);
   const running = repository.running_run;
   return (
-    <PageHeading title={repository.name} actions={can("operator") && <>
+    <PageHeading title={repository.name} actions={<>
       {buttons.map((action, index) => <ActionButton key={action.action_id} action={action} target={target} class_name={index === 0 ? "accent solid" : ""} />)}
       <button onClick={() => void poll_now(target)}>Poll now</button>
     </>} subtitle={
@@ -180,7 +179,7 @@ function OverviewTab({ id, base, repository, target, refreshes, refresh }: TabPr
         <Loaded resource={history} lines={4}>{(answer) => <HistoryCharts repository={repository} {...answer} />}</Loaded>
       </div>
     </Section>
-    {can("operator") && <Section title="Maintenance"><div className="maintenance"><MaintenanceCards repository={repository} target={target} /></div></Section>}
+    <Section title="Maintenance"><div className="maintenance"><MaintenanceCards repository={repository} target={target} /></div></Section>
   </>;
 }
 
@@ -208,7 +207,7 @@ function DownloadsPanel({ repository, refresh }: { repository: RepositoryDetail;
           { label: "Running", cell: (download) => <span title={stamp(download.started_epoch)}>{duration(now_seconds() - download.started_epoch)}</span> },
           {
             id: "actions", label: "", class: "actions-cell",
-            cell: (download) => can("operator") && <span className="row-actions"><button className="danger" onClick={() => stop(download)}>Stop</button></span>,
+            cell: (download) => <span className="row-actions"><button className="danger" onClick={() => stop(download)}>Stop</button></span>,
           },
         ]} />
       </div>
@@ -422,9 +421,9 @@ function ArchivesTable({ repository, archives, sorting, on_sort, target }: Archi
       {
         id: "actions", label: "", class: "actions-cell", cell: (archive) => (
           <span className="row-actions">
-            {can("operator") && archive.name !== oldest && <a className="button" href={archive_link(archive, "changes")}>Changes</a>}
-            {can("operator") && <a className="button" href={archive_link(archive, "files")}>Files</a>}
-            {can("operator") && repository.allow_delete && <button className="danger" onClick={() => delete_archive(target, archive.name)}>Delete</button>}
+            {archive.name !== oldest && <a className="button" href={archive_link(archive, "changes")}>Changes</a>}
+            <a className="button" href={archive_link(archive, "files")}>Files</a>
+            {repository.allow_delete && <button className="danger" onClick={() => delete_archive(target, archive.name)}>Delete</button>}
           </span>
         ),
       },

@@ -12,7 +12,6 @@ import { link } from "@x-tech-laboratories/x-app/web/router";
 import { show_outcome } from "../actions.tsx";
 import { overdue, timer_problem } from "../attention.ts";
 import { api, type Change, type EventRow, type Run, type Outcome, type RepositorySummary, type TimerRow } from "../api.ts";
-import { can } from "../session.ts";
 import { LevelBadge, RunStateBadge, StatusBadge } from "../ui.tsx";
 
 // ── Changes ──────────────────────────────────────────────────────────────────
@@ -175,7 +174,6 @@ export function RunsTable({ runs, with_repository, refresh, usual }: RunsTablePr
 }
 
 export function RunButtons({ run, refresh }: { run: Run; refresh: Refresh }) {
-  if (!can("operator")) return null;
   return (
     <span className="row-actions">
       {run.state === "running" && <button className="danger" onClick={() => cancel_run(run, refresh)}>Cancel</button>}

@@ -116,7 +116,7 @@ in
     adminName = mkOption {
       type = types.str;
       default = "admin";
-      description = "The user name a bare hash in `adminsFile` logs in as.";
+      description = "The name single sign-on or `proxyLogin` knows the install's one owner by, for a bare hash in `adminsFile`.";
     };
 
     proxyLogin = {
@@ -125,8 +125,9 @@ in
         default = null;
         example = "X-Remote-User";
         description = ''
-          Header a reverse proxy that has already logged someone in sets to their user name. It is
-          believed only from `proxyLogin.trustedProxies`, so the proxy must strip it from clients.
+          Header a reverse proxy that has already logged someone in sets to their name; only the
+          owner, named by `adminName`, is let in. It is believed only from
+          `proxyLogin.trustedProxies`, so the proxy must strip it from clients.
         '';
       };
       trustedProxies = mkOption {
@@ -197,7 +198,7 @@ in
       description = ''
         Hosts, keyed by name, each with the host fields of `config.example.json`. A managed host
         runs `nixosModules.agent`, pointed at this server's `/api/agent`, which logs in with the
-        key its `agent_public_key` names, or for a host with none, with the token an admin issues
+        key its `agent_public_key` names, or for a host with none, with the token the owner issues
         on its Hosts page. The page shows each one as declared and locked.
       '';
       type = entity {

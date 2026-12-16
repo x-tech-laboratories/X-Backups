@@ -65,9 +65,10 @@ its name and keeps its name as its target and archive prefix.
 
 ## Source layout
 
-X-Backups runs on X-App's base app. `src/app.ts` is its `define_app`: its name, port, state database and backups, its
-roles and the grants each user holds, and its REST routes as one route table, `borg`, which MCP and OpenAPI reach as
-calls. Its server is the only copy of its data, so nothing syncs, and the desktop and phone apps are portals onto it.
+X-Backups runs on X-App's base app. `src/app.ts` is its `define_app`: its name, ports (the web server on 7710, the
+sync port 27711 that X-App's range of 10000 to 32767 asks for), state database and backups, and its REST routes as one
+route table, `borg`, which MCP and OpenAPI reach as calls. Its server is the only copy of its data, so nothing syncs
+and nothing listens on the sync port, and the desktop and phone apps are portals onto it.
 
 ```
 src/
@@ -83,8 +84,7 @@ src/
     poller.ts        polls targets and runs their actions on agents
     scheduler.ts     starts each task when it falls due
     schedule.ts      parses and describes schedules: durations, presets, times of day, cron
-    access.ts        what each user sees, from the jobs they are granted
-    auth.ts          the role each route needs
+    auth.ts          which routes are open, and who acted, for the events
     health.ts        ok, warning or critical per repository, with reasons, ages and a 30-day calendar
     metrics.ts       Prometheus text for /metrics
     map.ts           the backup flow drawn on the Overview
@@ -92,7 +92,7 @@ src/
     borg/            one borg repository: commands, output readers, actions, checks
     agents/          the agent hub, per-host tokens
   agent/             the agent each managed host runs
-  shared/            the route table, the names it offers, the grants, and the agent protocol
+  shared/            the route table, the names it offers, and the agent protocol
   web/               the React page on X-App's render_app
     pages.tsx        the pages in the sidebar, each item's page under its row
     dashboard_data.ts   the Overview's data sets: repositories, runs, hosts and their history as rows
@@ -207,27 +207,24 @@ target is built from.
 | `agent_tokens`                          | digests of hosts' agent tokens                                |
 | `task_overrides`, `task_first_seen`     | the page's enable and disable, and when each calendar task first appeared |
 
-The same file holds the X-Libs accounts: users, sessions, second factors and API tokens. The database is backed up
+The database is backed up
 once a day into `<X_BACKUPS_STATE_DIR>/backups` by X-Libs' SQLite backups, keeping 14; a restore picked in Settings is
 staged beside the database and taken in before the store opens on the next start.
 
 ## Access and sign-in
 
-Signing in, Settings → Your account and Users, second factors, sessions, API tokens, OIDC and reverse-proxy sign-in
-are X-App's base app, the accounts kept in `accounts.db` beside the state database. The declared admin signs in with
-the hash in `X_BACKUPS_PASSWORD_HASH_FILE`, as `admin` unless the config's `admin_name` says otherwise. The grants each
-user holds are checked by `check_grants` (`src/shared/grants.ts`) when an admin sets them, and shown and picked under
-Users with X-Backups' own words and editor.
+An install has one owner, with no other users, roles or grants and no Users page (X-App's `server/account_store` and
+`server/account_sign_in`). Signing in, Settings → Your account, second factors, sessions, API tokens, OIDC and
+reverse-proxy sign-in are X-App's base app, the accounts kept in `accounts.db` beside the state database. The owner
+signs in with the password whose hash is in `X_BACKUPS_PASSWORD_HASH_FILE` (`owner_password`); a bare hash or an
+older `name:hash` line both load, and single sign-on or a trusted proxy lets in only the name the config's
+`admin_name` gives (`admin` unless set). Tokens stay for devices, programs and MCP.
 
-`auth.ts` gives each route the role it needs: `viewer` reads, `operator` also runs actions and reads archive contents,
-`admin` also changes the config, users and tokens. A read-only token makes only GET requests. `/api/health` and
-`/api/agent` are open; `/metrics` takes a token or a session. The base decides its own paths: its calls, its change
-feed at `/api/events`, MCP, and the state database's backups under `/api/backups/`, which only an admin reaches.
-
-`access.ts` decides what each user sees from the jobs they are granted. A job's grant shows its targets with their
-runs, events and archives, the sources and repositories it uses and the hosts those are on. A repository no job writes
-to is granted by itself. Acting on a whole repository needs an admin, or a user granted every job writing there. No
-grants means everything.
+`auth.ts` says what each of X-Backups' routes needs: `/api/health` and `/api/agent` are open, every other route needs
+the owner's session or a token, and `/metrics` takes either. A read-only token makes only GET requests, as X-App
+checks. The base decides its own paths: its calls, its change feed at `/api/events`, MCP, and the state database's
+backups under `/api/backups/`. `actor` names who acted in the events and running downloads: the owner, a device, a
+program, or a declared token by its name. Every route shows everything, and the change stream reaches every page.
 
 ## Health, metrics and MCP
 
@@ -237,8 +234,8 @@ grants means everything.
 - `metrics.ts` writes the repositories' state in Prometheus' text format at `/metrics`.
 - The route table (`src/shared/backups_api.ts`) offers the API as MCP tools at `/api/mcp` and documents it in
   `/api/openapi.json`. Each tool runs its route inside the server as the caller, so it sees and may do exactly what
-  the page lets them. Downloads, agent tokens and config editing stay on the page; an admin also gets the base's
-  backup tools.
+  the page lets them, a read-only token only reading. Downloads, agent tokens and config editing stay on the page;
+  the base adds its backup tools.
 
 ## The page
 
@@ -248,12 +245,12 @@ X-App draws from the data sets in `dashboard_data.ts` (loaded by `dashboard_sour
 draws itself (tiles, needs-attention list, the backup map drawn with X-App's `FlowMap`) and the dashboard each person
 starts with in `default_dashboard.ts`; Hosts, Repositories with tabs, an archive page
 with Changes and Files tabs, Sources, Jobs, Runs, Schedules, Events and Configuration, with the search and the runs in
-progress in the top bar (`src/web/chrome.tsx`). Settings holds the theme, Connections, Users, Your account and the
-state database's backups.
+progress in the top bar (`src/web/chrome.tsx`). Settings is X-App's Settings page: the theme, Connections, Your account
+with its tokens, the state database's backups and Daemon settings; there is no Users page.
 
 Pages draw with X-App's React widgets and Halon's tokens and styles; `app.css` holds layout only. Each request goes
 through `page().fetch`, the server's own routes on every host. In a browser one server-sent event stream,
-`/api/stream`, carries run state and output, poll results and config changes, each to the viewers who may see it; the
+`/api/stream`, carries run state and output, poll results and config changes; the
 page refetches after a reconnect and polls only while the stream is down and the tab is visible. The event log is at
 `/api/events/history`, since the base's change feed answers at `/api/events`.
 
@@ -279,7 +276,7 @@ The flake lives in `nix/`, reached as `github:x-tech-laboratories/X-Backups?dir=
 - `packages.borg2`: the borg 2 beta, as `borg2`, to sit beside borg 1.
 - `nixosModules.default`: the server as a systemd service with `DynamicUser`, a state folder, passphrase files loaded
   as credentials, and hosts, repositories, sources and jobs declared as Nix attributes and written out as the JSON
-  config, beside the base app's own keys (the state database, its backups, the admin's name and the proxy sign-in).
+  config, beside the base app's own keys (the state database, its backups, the owner's name for single sign-on and the proxy sign-in).
   With `configMode` declarative, a job naming an undeclared source or repository fails evaluation.
   `KillMode=process` keeps the built-in agent's runs going when the server restarts.
 - `nixosModules.agent`: the agent as the system user `x-backups-agent`, with sudo allowed, its state in
@@ -298,7 +295,10 @@ released as the latest GitHub release.
 ## Settled decisions
 
 - **2026-10-26:** X-Backups aims to do at least what each other borg tool does, including what was once out of scope.
-- **2026-10-29:** agents replace SSH, written in TypeScript in this repository; access is granted per job; the NixOS
-  module declares hosts, repositories, sources and jobs; X-Backups starts every backup itself.
+- **2026-10-29:** agents replace SSH, written in TypeScript in this repository; the NixOS module declares hosts,
+  repositories, sources and jobs; X-Backups starts every backup itself.
+- **2026-12-16:** one owner per install, as X-App and the Application Standard have it: the viewer, operator and admin
+  roles, per-job grants and the Users page are gone; tokens for devices, agents and MCP stay. The sync port moved from
+  7711 to 27711, into X-App's range.
 - X-Backups keeps no version history of its items, which the Application Standard asks of apps whose users edit items:
   its entities come from the config, and the rest is polls, runs and events, which are a log.

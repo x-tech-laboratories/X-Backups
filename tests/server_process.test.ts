@@ -31,7 +31,8 @@ async function free_port(): Promise<number> {
 }
 
 // The server on a throwaway folder with one repository, its poller and scheduler left still.
-async function start(): Promise<RunningServer> {
+// The hash file holds the bare hash unless given another line, such as an older version's `name:hash`.
+async function start(hash_line = (hash: string) => hash): Promise<RunningServer> {
   const folder = mkdtempSync(join(tmpdir(), "x-backups-server-"));
   const config = join(folder, "config.json");
   writeFileSync(config, JSON.stringify({
@@ -41,7 +42,7 @@ async function start(): Promise<RunningServer> {
     repositories: [{ name: "vault", repo: "/srv/borg/vault" }],
   }));
   const hash_file = join(folder, "password-hash");
-  writeFileSync(hash_file, `${hash_password("a long enough password")}\n`);
+  writeFileSync(hash_file, `${hash_line(hash_password("a long enough password"))}\n`);
   vi.spyOn(console, "info").mockImplementation(() => undefined);
   running = await run_server(app, {
     web_folder: pathToFileURL(join(folder, "web")),
@@ -54,9 +55,9 @@ async function start(): Promise<RunningServer> {
 }
 
 describe("the x-backups server", { timeout: 30_000 }, () => {
-  it("watches the config's repositories, answers its health openly and its routes to the admin the config names", async () => {
+  it("watches the config's repositories, answers its health openly and its routes to the owner", async () => {
     const { server } = await start();
-    const login = await server.inject({ method: "POST", url: "/api/login", payload: { name: "root", password: "a long enough password" } });
+    const login = await server.inject({ method: "POST", url: "/api/login", payload: { password: "a long enough password" } });
     const cookie = login.cookies.map((each) => `${each.name}=${each.value}`).join("; ");
 
     const health = await server.inject({ method: "GET", url: "/api/health" });
@@ -73,9 +74,16 @@ describe("the x-backups server", { timeout: 30_000 }, () => {
     expect(settings.statusCode).toBe(200);
   });
 
+  it("signs the owner in from an older hash file naming the admin", async () => {
+    const { server } = await start((hash) => `root:${hash}`);
+    const login = await server.inject({ method: "POST", url: "/api/login", payload: { password: "a long enough password" } });
+
+    expect(login.statusCode).toBe(204);
+  });
+
   it("offers its routes through MCP's search tools and documents them as routes", async () => {
     const { server } = await start();
-    const login = await server.inject({ method: "POST", url: "/api/login", payload: { name: "root", password: "a long enough password", device: "tests" } });
+    const login = await server.inject({ method: "POST", url: "/api/login", payload: { password: "a long enough password", device: "tests" } });
     const token = (login.json() as { token: string }).token;
 
     const reply = await server.inject({

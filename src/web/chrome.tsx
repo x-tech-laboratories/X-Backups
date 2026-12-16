@@ -17,7 +17,7 @@ import { use_changes } from "./ui.tsx";
 
 // ── Who is signed in ─────────────────────────────────────────────────────────
 
-// Reads who is signed in once, so views show only what that role may do, and follows the server's changes after.
+// Reads who is signed in once before any page draws, and follows the server's changes after.
 function SignedIn({ children }: { children: ReactNode }) {
   const [ready, set_ready] = useState(me() !== null);
   useEffect(() => {

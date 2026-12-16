@@ -86,9 +86,8 @@ the Prune button.
 ## Run now, enable and disable
 
 The Jobs page and each repository's Schedule tab list every task with its schedule in words, whether it is enabled,
-when it is next due, its last run and why it waits. An operator can **Run now**, and switch a task on or off; the
-switch is kept over the declared config, and the page says when it differs. A repository's task also needs an admin or
-a user who sees every job writing there.
+when it is next due, its last run and why it waits. The owner can **Run now**, and switch a task on or off; the
+switch is kept over the declared config, and the page says when it differs.
 
 Host timers are still read for repositories no job writes to, such as one a host's own borgmatic fills, and shown on
 the Schedules page beside the tasks.
