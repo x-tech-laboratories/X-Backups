@@ -4,7 +4,7 @@ title: App reviews
 
 The other borg tools X-Backups was compared with, to decide what to build and how to lay out the page. Each was
 reviewed from its online docs on 2026-10-26, one page per app below; their frontends were then read in source for
-layout. Reading the rest of their source is on the [roadmap](/roadmap/#research). Release dates lack a year on
+layout. Reading the rest of their source is still to do. Release dates lack a year on
 the release pages, so 2026 is assumed.
 
 | App                | Source                                              | Docs / site                                   |

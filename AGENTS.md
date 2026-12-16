@@ -16,8 +16,8 @@
 The `docs/` folder is the GitHub Pages site at <https://x-tech-laboratories.github.io/X-Backups/>, built by Jekyll with
 the just-the-docs theme straight from `main`; every page needs its front matter.
 
-- Every commit adds its own line to `docs/changelog.md` under **Unreleased**, beneath a heading for the day it was
-  made (newest first), in the words of its commit subject.
-- `docs/architecture.md` describes what exists now. `docs/roadmap.md` lists what is not built yet. When an item ships,
-  the same commit removes it from the roadmap and describes it in the architecture.
+- Work to do is a GitHub issue. `docs/roadmap.md` keeps only long-term themes linking issues; release notes come from
+  the Conventional Commit titles, so there is no changelog to edit.
+- `docs/architecture.md` describes what exists now. When an issue's work ships, the same pull request describes it
+  there and closes the issue.
 - A change people notice when running or using X-Backups updates the matching page under `docs/user/`.

@@ -26,7 +26,6 @@ export default define_site({
     { label: "User guide", autogenerate: { directory: "user" } },
     { slug: "architecture" },
     { slug: "roadmap" },
-    { slug: "changelog" },
     { label: "App reviews", autogenerate: { directory: "app-reviews" }, collapsed: true },
   ],
   // The addresses the earlier Jekyll site used.
@@ -39,7 +38,6 @@ export default define_site({
     "/app-reviews/borgweb.html": "/app-reviews/borgweb/",
     "/app-reviews/vorta.html": "/app-reviews/vorta/",
     "/architecture.html": "/architecture/",
-    "/changelog.html": "/changelog/",
     "/roadmap.html": "/roadmap/",
     "/user/agents.html": "/user/agents/",
     "/user/borg2.html": "/user/borg2/",
