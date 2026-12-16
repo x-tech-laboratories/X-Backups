@@ -54,8 +54,12 @@ describe("the pages", () => {
     const config = page_of("config").view(["hosts", "orbit"]) as { props: { parts: string[] } };
     expect(config.props.parts).toEqual(["hosts", "orbit"]);
     expect(page_of("new-repository")).toMatchObject({ in_sidebar: false, active_as: "repositories" });
-    expect(backups_pages.access_text(null)).toBe("everything");
-    expect(backups_pages.role_text).toHaveProperty("operator");
+  });
+
+  it("have no Users page or role words, since an install has one owner", () => {
+    expect(backups_pages.pages.map((page) => page.id)).not.toContain("users");
+    expect(backups_pages).not.toHaveProperty("role_text");
+    expect(backups_pages).not.toHaveProperty("access_editor");
   });
 });
 

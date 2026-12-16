@@ -10,7 +10,6 @@ import { age, duration, size, stamp, until } from "@x-tech-laboratories/x-app/we
 import { link } from "@x-tech-laboratories/x-app/web/router";
 import { overdue } from "../attention.ts";
 import { api, query, type JobRow, type RepositorySummary, type Run, type SourceRow } from "../api.ts";
-import { can } from "../session.ts";
 import { HealthBadge, StatusBadge, use_changes } from "../ui.tsx";
 import { RunsTable, touches } from "./shared.tsx";
 import { config_link, OriginChip } from "./sources.tsx";
@@ -25,11 +24,11 @@ export function JobsView() {
   use_changes((changes) => { if (touches(changes, null, ["repository", "run", "tasks", "config"])) jobs.reload(true); });
   return (
     <div className="page">
-      <PageHeading title="Jobs" actions={can("admin") && <a className="button" href={link(["config", "new", "jobs"])}>Add job</a>} />
+      <PageHeading title="Jobs" actions={<a className="button" href={link(["config", "new", "jobs"])}>Add job</a>} />
       <div>
         <Loaded resource={jobs} lines={5}>
           {(rows) => rows.length === 0
-            ? <Empty title="No jobs yet." hint={can("admin") ? <a href={link(["config", "new", "jobs"])}>Add a job under Configuration</a> : "A job backs sources up to repositories; jobs are declared under services.x-backups.jobs."} />
+            ? <Empty title="No jobs yet." hint={<a href={link(["config", "new", "jobs"])}>Add a job under Configuration</a>} />
             : <DataTable<JobRow> rows={rows} row_key={(job) => job.name} caption="Jobs" columns={[
               { label: "Job", cell: (job) => <a href={link(["jobs", job.name])}>{job.name}</a>, sort: (job) => job.name },
               { label: "Status", cell: (job) => <HealthBadge level={job.level} />, sort: (job) => job.level === null ? 3 : level_rank[job.level] },
@@ -113,7 +112,7 @@ export function JobView({ name }: { name: string }) {
 function JobHeader({ job }: { job: JobRow }) {
   return (
     <PageHeading title={job.name} subtitle={<span className="chips"><HealthBadge level={job.level} /><OriginChip entity={job} /></span>}
-      actions={can("admin") && <a className="button" href={config_link(job, "jobs")}>Config</a>}>
+      actions={<a className="button" href={config_link(job, "jobs")}>Config</a>}>
       <p className="muted" role="status" aria-live="polite">
         {`${job.targets.length} ${job.targets.length === 1 ? "target" : "targets"}`}
         {job.targets.some((target) => target.running_run) ? " · a run is going" : ""}

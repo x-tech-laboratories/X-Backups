@@ -1,5 +1,5 @@
 // X-Backups' page on X-App's base page: the overview, then hosts, repositories, sources, jobs, runs, schedules and
-// events, each item's page under its row, and the configuration for an admin; Settings holds the users and backups.
+// events, each item's page under its row, and the configuration; X-App's Settings page holds the rest.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
@@ -20,7 +20,6 @@ import { RepositoriesView } from "./views/repositories.tsx";
 import { RepositoryView } from "./views/repository.tsx";
 import { RunsView, RunView } from "./views/runs.tsx";
 import { SourcesView, SourceView } from "./views/sources.tsx";
-import { GrantsEditor, words } from "./views/users.tsx";
 
 // ── Pages ────────────────────────────────────────────────────────────────────
 
@@ -75,7 +74,4 @@ export const backups_pages = {
   brand_icon: "icon.svg",
   pages,
   use_chrome,
-  role_text: words.role_text!,
-  access_text: words.access_text!,
-  access_editor: GrantsEditor,
 } satisfies AppPages;

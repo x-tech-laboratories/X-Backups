@@ -7,7 +7,6 @@ import { DataTable } from "@x-tech-laboratories/x-app/web/react/table";
 import { link } from "@x-tech-laboratories/x-app/web/router";
 import { Fragment } from "react";
 import { api, type SourceRow } from "../api.ts";
-import { can } from "../session.ts";
 import { use_changes } from "../ui.tsx";
 import { touches } from "./shared.tsx";
 
@@ -18,11 +17,11 @@ export function SourcesView() {
   use_changes((changes) => { if (touches(changes, null, ["config"])) sources.reload(true); });
   return (
     <div className="page">
-      <PageHeading title="Sources" actions={can("admin") && <a className="button" href={link(["config", "new", "sources"])}>Add source</a>} />
+      <PageHeading title="Sources" actions={<a className="button" href={link(["config", "new", "sources"])}>Add source</a>} />
       <div>
         <Loaded resource={sources} lines={5}>
           {(rows) => rows.length === 0
-            ? <Empty title="No sources yet." hint={can("admin") ? <a href={link(["config", "new", "sources"])}>Add a source under Configuration</a> : "A source names the paths a job backs up on one host; they are declared under services.x-backups.sources."} />
+            ? <Empty title="No sources yet." hint={<a href={link(["config", "new", "sources"])}>Add a source under Configuration</a>} />
             : <DataTable<SourceRow> rows={rows} row_key={(source) => source.name} caption="Sources" columns={[
               { label: "Source", cell: (source) => <a href={link(["sources", source.name])}>{source.name}</a>, sort: (source) => source.name },
               { label: "Host", cell: (source) => <a href={link(["hosts", source.host])}>{source.host}</a>, sort: (source) => source.host },
@@ -48,7 +47,7 @@ export function SourceView({ name }: { name: string }) {
           {(row) => {
             const settings = Object.entries(row.settings).filter(([field]) => field !== "source_paths" && field !== "exclude");
             return <>
-              <PageHeading title={row.name} subtitle={<span className="chips"><OriginChip entity={row} /></span>} actions={can("admin") && <a className="button" href={config_link(row)}>Config</a>}>
+              <PageHeading title={row.name} subtitle={<span className="chips"><OriginChip entity={row} /></span>} actions={<a className="button" href={config_link(row)}>Config</a>}>
                 <p className="muted">On <a href={link(["hosts", row.host])}>{row.host}</a></p>
               </PageHeading>
               <Section title="Backed up"><PathList items={row.paths} none="No paths." /></Section>

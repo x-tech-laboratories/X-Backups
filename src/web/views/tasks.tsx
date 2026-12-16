@@ -1,5 +1,5 @@
 // The tasks of a job or a repository: their schedules in words, when each is next due, its last run and why it waits,
-// with Run now and a switch for an operator.
+// with Run now and a switch.
 
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
 import { Badge, Chip, WordBadge } from "@x-tech-laboratories/x-app/web/react/badges";
@@ -11,7 +11,6 @@ import { age, now_seconds, stamp, until } from "@x-tech-laboratories/x-app/web/f
 import { link } from "@x-tech-laboratories/x-app/web/router";
 import { useState } from "react";
 import { api, type TaskView } from "../api.ts";
-import { can } from "../session.ts";
 import { RunBadge } from "../ui.tsx";
 import type { Refresh } from "./shared.tsx";
 
@@ -66,7 +65,7 @@ export function TasksTable({ tasks, refresh, with_owner = false, empty_hint }: T
       sort: (task) => task.last_run?.started_epoch ?? null,
     },
     { label: "Enabled", cell: (task) => <Enabled task={task} refresh={refresh} /> },
-    { id: "actions", label: "", class: "actions-cell", cell: (task) => can("operator") && <span className="row-actions"><RunNow task={task} refresh={refresh} /></span> },
+    { id: "actions", label: "", class: "actions-cell", cell: (task) => <span className="row-actions"><RunNow task={task} refresh={refresh} /></span> },
   ];
   return <div aria-live="polite"><DataTable columns={columns} rows={tasks} row_key={(task) => task.id} caption="Tasks" /></div>;
 }
@@ -80,13 +79,13 @@ function NextDue({ task }: { task: TaskView }) {
   return <span title={stamp(task.next_due)}>{task.next_due <= now_seconds() ? "due now" : until(task.next_due)}</span>;
 }
 
-// A switch an operator turns, saying when it differs from the config; a viewer sees the state as text.
+// A switch saying when it differs from the config; a task with no schedule that is off shows its state as text.
 function Enabled({ task, refresh }: { task: TaskView; refresh: Refresh }) {
   const note = task.override && (
     <div className="muted small">{`${task.override.enabled ? "On" : "Off"} here by ${task.override.changed_by}; the config says ${task.enabled_by_config ? "on" : "off"}`}</div>
   );
   const schedulable = task.schedule !== null || task.after !== null;
-  if (!can("operator") || (!schedulable && !task.enabled)) {
+  if (!schedulable && !task.enabled) {
     return <span><Badge tone={task.enabled ? "good" : "none"}>{task.enabled ? "on" : "off"}</Badge>{note}</span>;
   }
 

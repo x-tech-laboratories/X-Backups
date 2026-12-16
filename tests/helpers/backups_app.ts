@@ -1,5 +1,5 @@
 // X-Backups' routes on X-App's own server, built in the test from the store, poller and other parts it hands in, so a
-// test can give the poller a borg of its own; the admin signs in with the password hash given.
+// test can give the poller a borg of its own; the install's one owner signs in with the password hash given.
 
 import { DatabaseSync } from "node:sqlite";
 
@@ -18,12 +18,11 @@ import type { Poller } from "../../src/server/poller.ts";
 import { Scheduler } from "../../src/server/scheduler.ts";
 import type { ConfigSources } from "../../src/server/sources.ts";
 import type { Store } from "../../src/server/store.ts";
-import { check_grants } from "../../src/shared/grants.ts";
 
 export interface TestAppOptions {
   password_hash: string;
-  // The user the hash signs in as; "admin" unless set.
-  admin_name?: string;
+  // The name single sign-on or a trusted proxy gives the owner; "admin" unless set.
+  owner_name?: string;
   poller: Poller;
   store: Store;
   // Where the config comes from; without them it is the poller's own and read-only.
@@ -45,8 +44,8 @@ const no_backups: BackupMethods = {
 
 export async function build_app(options: TestAppOptions): Promise<FastifyInstance> {
   const accounts = new AccountStore({
-    database: new DatabaseSync(":memory:"), app_name: "X-Backups", roles: backups_app.roles, check_access: check_grants, token_prefix: "xb",
-    declared: new Map([[options.admin_name ?? "admin", options.password_hash]]),
+    database: new DatabaseSync(":memory:"), app_name: "X-Backups", token_prefix: "xb",
+    owner_password: { hash: options.password_hash, identity: options.owner_name ?? "admin" },
   });
   const world: BackupsWorld = {
     store: options.store,

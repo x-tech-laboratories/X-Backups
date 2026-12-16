@@ -1,15 +1,13 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { path_of } from "@x-tech-laboratories/x-app/server/sign_in";
 import { key_fingerprint } from "@x-tech-laboratories/x-app/agent/keys";
 import { AccountError } from "@x-tech-laboratories/x-app/server/account_store";
 import { register_agent_route } from "@x-tech-laboratories/x-app/server/agents/route";
 import { EventStream } from "@x-tech-laboratories/x-app/server/events";
 import { send_error } from "@x-tech-laboratories/x-app/server/replies";
-import { acts_on_whole_repository, repository_actions, scope_of, sees, sees_whole_repository, writers, type Scope, type World } from "./access.ts";
 import type { AgentHub } from "./agents/hub.ts";
-import { grants_of, has_role } from "./auth.ts";
+import { actor } from "./auth.ts";
 import { backup_days, calendar_days, calendar_since, health, repository_health } from "./health.ts";
 import { backup_map, map_entry, map_links } from "./map.ts";
 import { metrics_text } from "./metrics.ts";
@@ -18,14 +16,14 @@ import { WAITING_FOR_AGENT, type BorgRepository } from "./borg/repository.ts";
 import { as_list } from "./borg/shell.ts";
 import { CollectResult, type ActionStart } from "./borg/types.ts";
 import { host_name, type Poller, type Watched } from "./poller.ts";
-import type { Scheduler, TaskSpec, TaskView } from "./scheduler.ts";
+import type { Scheduler, TaskSpec } from "./scheduler.ts";
 import {
   ConfigError, default_settings, entity_field_list, entity_kinds, entity_tasks, field_list, is_own_host, target_key, type Config, type EntityKind,
   type HostKind, type JobEntity,
 } from "./config.ts";
 import { describe, next_due, parse_schedule, schedule_time_zone } from "./schedule.ts";
 import { mask, type ConfigSources } from "./sources.ts";
-import type { Change, RunRow, Store, VisibleRows } from "./store.ts";
+import type { Change, RunRow, Store } from "./store.ts";
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
@@ -59,8 +57,6 @@ interface ListQuery {
 // How many coming times a schedule's preview lists.
 const preview_count = 3;
 
-// What access.ts calls one entity of each kind.
-const seen_kind: Record<EntityKind, "host" | "repository" | "source" | "job"> = { hosts: "host", repositories: "repository", sources: "source", jobs: "job" };
 
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -135,49 +131,26 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   const agents = lazy(() => parts().agents);
   const scheduler = lazy(() => parts().scheduler);
 
-  // ── Access ───────────────────────────────────────────────────────────────
-
-  // The configured targets and entities access.ts works out what each viewer sees from.
-  const world = (): World => ({
-    targets: [...poller.repositories.values()].map(({ config }) => ({ ...target_key(config), sources: config.target?.sources ?? [] })),
-    entities: poller.entities,
-  });
-
-  // What the viewer sees, or null for everything.
-  const scope = (request: FastifyRequest): Scope | null => scope_of(grants_of(request), world());
-
-  register_repository_guard(app, (request, target_id) => sees(scope(request), { kind: "target", target_id }));
   await register_agent_route(app, agents);
 
-  // The targets this viewer sees.
-  const watched_by = (request: FastifyRequest): Watched[] => {
-    const shown = scope(request);
-    return [...poller.repositories.values()].filter((watched) => sees(shown, { kind: "target", target_id: watched.repository.id }));
-  };
+  // The configured targets, each watched repository once.
+  const watched_all = (): Watched[] => [...poller.repositories.values()];
 
-  // The rows a list of runs or events is narrowed to, or undefined when the viewer sees everything.
-  const visible_rows = (request: FastifyRequest): VisibleRows | undefined => {
-    const shown = scope(request);
-    return shown === null ? undefined : { targets: [...shown.targets], repositories: [...shown.repositories] };
-  };
-
-  const run_seen = (shown: Scope | null, run: RunRow | null): RunRow | null =>
-    run !== null && sees(shown, { kind: "run", target_id: run.target_id, repository: run.repository, run_kind: run.kind }) ? run : null;
-
-  const visible_run = (request: FastifyRequest, id: string) => run_seen(scope(request), store.run_row(Number(id)));
-
-  // Acting on the whole repository needs an admin, or a viewer who sees every job writing there.
-  const whole_repository = (request: FastifyRequest, watched: Watched): boolean =>
-    has_role(request.viewer!.role, "admin") || sees_whole_repository(scope(request), target_key(watched.config).repository, world());
-
-  const refuse_whole_repository = (reply: FastifyReply, watched: Watched, what: string) =>
-    reply.code(403).send({
-      error: `${what} acts on the whole repository '${target_key(watched.config).repository}', so it needs an admin or access to every job writing there.`,
+  // The jobs that write to the repository, from its targets and the configured jobs.
+  const writers = (repository: string): string[] => {
+    const jobs = watched_all().flatMap(({ config }) => {
+      const key = target_key(config);
+      return key.repository === repository && key.job !== null ? [key.job] : [];
     });
+    for (const job of poller.entities?.jobs ?? []) if (job.repositories.includes(repository)) jobs.push(job.name);
+    return [...new Set(jobs)];
+  };
+
+  const find_run = (id: string) => store.run_row(Number(id));
 
   // Keeps who ran an action beside what it did, so the events say who pruned or purged.
   const note_actor = (request: FastifyRequest, target_id: string, what: string) => {
-    store.apply(target_id, new CollectResult({ logs: [[`${request.viewer?.name ?? "someone"} ${what}`, "INFO"]] }), { poll: false });
+    store.apply(target_id, new CollectResult({ logs: [[`${actor(request)} ${what}`, "INFO"]] }), { poll: false });
   };
 
   const find = (id: string, reply: FastifyReply): Watched | null => {
@@ -205,7 +178,7 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
 
   // ── Repositories ─────────────────────────────────────────────────────────
 
-  app.get("/api/repositories", async (request) => watched_by(request).map(summary));
+  app.get("/api/repositories", async () => watched_all().map(summary));
 
   app.get<{ Params: { id: string } }>("/api/repositories/:id", async (request, reply) => {
     const watched = find(request.params.id, reply);
@@ -223,18 +196,16 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
       allow_delete: repository.allow_delete,
       restore_dir: repository.restore_dir,
       downloads: poller.downloads(repository.id),
-      actions: repository.get_actions()
-        .filter((action) => !repository_actions.has(action.action_id) || whole_repository(request, watched))
-        .map((action) => ({ ...action, state: repository.action_state(action) })),
-      ...repository_extras(request, watched),
+      actions: repository.get_actions().map((action) => ({ ...action, state: repository.action_state(action) })),
+      ...repository_extras(watched),
     };
   });
 
-  // Each repository the viewer sees with its last 30 days, for the Overview's calendar.
-  app.get("/api/calendar", async (request) => {
+  // Each repository with its last 30 days, for the Overview's calendar.
+  app.get("/api/calendar", async () => {
     const now = Math.floor(Date.now() / 1000);
     const since = calendar_since(now);
-    return { calendar_days, repositories: watched_by(request).map((watched) => ({ id: watched.repository.id, days: backup_days(store.backup_activity(watched.repository.id, since), now) })) };
+    return { calendar_days, repositories: watched_all().map((watched) => ({ id: watched.repository.id, days: backup_days(store.backup_activity(watched.repository.id, since), now) })) };
   });
 
   app.get<{ Params: { id: string }; Querystring: { since?: string } }>("/api/repositories/:id/history", async (request, reply) => {
@@ -251,9 +222,6 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
       if (watched === null) return reply;
       const start_action = actions[request.params.action];
       if (start_action === undefined) return reply.code(404).send({ error: `No action '${request.params.action}'.` });
-      if (repository_actions.has(request.params.action) && !whole_repository(request, watched)) {
-        return refuse_whole_repository(reply, watched, request.params.action.replaceAll("_", " "));
-      }
       const id = watched.repository.id;
       note_actor(request, id, `asked for ${request.params.action.replaceAll("_", " ")}${request.body?.archive ? ` on ${request.body.archive}` : ""}`);
       return outcome(id, await settle(id, start_action(watched.repository, request.body ?? {})));
@@ -291,7 +259,7 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
       if (download instanceof CollectResult) return reply.code(400).send({ error: download.content });
 
       const what = `${paths.length > 0 ? paths.join(", ") : "everything"} from ${archive}`;
-      const stream = poller.stream(watched.repository.id, download.command, download.stdin, { who: request.viewer?.name ?? "someone", what });
+      const stream = poller.stream(watched.repository.id, download.command, download.stdin, { who: actor(request), what });
       // A browser that goes away stops borg, rather than leaving it reading the archive for nobody.
       reply.raw.on("close", stream.stop);
       // The answer waits for borg's first bytes, so a borg that fails at once answers with its error instead of an empty file.
@@ -349,8 +317,8 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   });
 
   // Which folders each job backs up and the repositories it writes them to, with each target's health.
-  app.get("/api/map", async (request) => {
-    const shown = watched_by(request);
+  app.get("/api/map", async () => {
+    const shown = watched_all();
     const server_name = parts().server_name;
     const map = backup_map(shown.map(({ config }) => map_entry(config, poller.entities)), server_name);
     return {
@@ -369,16 +337,16 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
     // A job's target has no entry of its own, so it shows its built fields and is changed through its entities.
     const written = sources_now()?.entry(name) ?? null;
     const fields = written ?? mask({ name, host, interval: interval_in_seconds, ...borg });
-    const may_edit = Boolean(sources_now()?.editable) && has_role(request.viewer!.role, "admin");
+    const may_edit = Boolean(sources_now()?.editable);
     return { source, editable: may_edit && source === "page" && written !== null, config_mode: sources_now()?.mode ?? "declarative", fields };
   });
 
   // ── Config ───────────────────────────────────────────────────────────────
 
   // How the config is kept, the fields a repository takes, and the defaults with where each came from.
-  app.get("/api/config", async (request) => ({
+  app.get("/api/config", async () => ({
     mode: sources_now()?.mode ?? "declarative",
-    editable: Boolean(sources_now()?.editable) && has_role(request.viewer!.role, "admin"),
+    editable: Boolean(sources_now()?.editable),
     fields: field_list(),
     settings: sources_now()?.settings() ?? Object.entries(default_settings).map(([name, { fallback }]) => ({ name, value: fallback, source: "default" })),
     shadowed: sources_now()?.shadowed() ?? [],
@@ -445,7 +413,7 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   app.get<{ Querystring: { q?: string } }>("/api/search", async (request) => {
     const text = (request.query.q ?? "").trim().toLowerCase();
     if (!text) return { repositories: [], archives: [] };
-    const watched = watched_by(request).map(({ repository }) => repository);
+    const watched = watched_all().map(({ repository }) => repository);
     return {
       repositories: watched
         .filter((repository) => repository.name.toLowerCase().includes(text) || repository.id.toLowerCase().includes(text))
@@ -464,23 +432,22 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   app.get<{ Querystring: ListQuery }>("/api/runs", async (request) => {
     const query = request.query;
     return store.runs({
-      ...target_filter(query), visible: visible_rows(request), task: query.task, kind: query.kind, state: query.state,
+      ...target_filter(query), task: query.task, kind: query.kind, state: query.state,
       since_epoch: number_or_undefined(query.since),
       limit: Number(query.limit ?? 100), offset: Number(query.offset ?? 0),
     }).map(with_retry);
   });
 
   app.get<{ Params: { id: string }; Querystring: { skip?: string } }>("/api/runs/:id", async (request, reply) => {
-    const run = visible_run(request, request.params.id);
+    const run = find_run(request.params.id);
     if (run === null) return reply.code(404).send({ error: "No such run." });
     return { ...with_retry(run), output: store.run_output(run.id, Number(request.query.skip ?? 0)) };
   });
 
   app.post<{ Params: { id: string } }>("/api/runs/:id/cancel", async (request, reply) => {
-    const run = visible_run(request, request.params.id);
+    const run = find_run(request.params.id);
     const watched = run ? poller.repositories.get(run.target_id) : undefined;
     if (!run || !watched) return reply.code(404).send({ error: "No such run." });
-    if (acts_on_whole_repository(run.kind) && !whole_repository(request, watched)) return refuse_whole_repository(reply, watched, `Cancelling a ${run.kind}`);
     if (watched.repository.runs?.running()?.id !== run.id) return reply.code(409).send({ error: "That run is not going." });
     note_actor(request, run.target_id, `cancelled ${run.kind} #${run.id}`);
     return outcome(run.target_id, await poller.cancel_run(run.target_id));
@@ -488,10 +455,9 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
 
   // Runs a finished run's action again, as if its button had been pressed.
   app.post<{ Params: { id: string } }>("/api/runs/:id/retry", async (request, reply) => {
-    const run = visible_run(request, request.params.id);
+    const run = find_run(request.params.id);
     const watched = run ? poller.repositories.get(run.target_id) : undefined;
     if (!run || !watched) return reply.code(404).send({ error: "No such run." });
-    if (acts_on_whole_repository(run.kind) && !whole_repository(request, watched)) return refuse_whole_repository(reply, watched, `Running a ${run.kind} again`);
     if (run.state === "running") return reply.code(409).send({ error: "That run is still going." });
     const retry = retry_action(run.kind);
     if (retry === null) return reply.code(409).send({ error: `A ${run.kind} is started again from its archive.` });
@@ -500,26 +466,10 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
     return outcome(run.target_id, await settle(run.target_id, actions[action_id](watched.repository, body)));
   });
 
-  // A host's timers show to whoever sees the host.
-  app.get("/api/timers", async (request) => {
-    const shown = scope(request);
-    return store.timers().filter((timer) => sees(shown, { kind: "host", name: timer.host }));
-  });
+  // Each host's timers.
+  app.get("/api/timers", async () => store.timers());
 
   // ── Tasks ────────────────────────────────────────────────────────────────
-
-  // A job's task shows to whoever sees the job, and a repository's to whoever sees the repository.
-  const task_seen = (shown: Scope | null, task: TaskSpec | TaskView): boolean =>
-    sees(shown, task.owner_kind === "job" ? { kind: "job", name: task.owner } : { kind: "repository", name: task.owner });
-
-  // Each task the viewer sees, with its schedule, when it is next due, its last run and why it waits; a job's task
-  // lists only the targets the viewer sees.
-  const visible_tasks = (request: FastifyRequest): TaskView[] => {
-    const shown = scope(request);
-    return scheduler.tasks().filter((task) => task_seen(shown, task)).map((task) => task.owner_kind === "repository" ? task : {
-      ...task, targets: task.targets.filter((target) => sees(shown, { kind: "target", target_id: target.target_id })),
-    });
-  };
 
   // A schedule in words with its next few times from now, for the config form to show as it is typed.
   app.get<{ Querystring: { text?: string } }>("/api/schedule", async (request, reply) => {
@@ -542,37 +492,27 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
 
   {
 
-    // The task the viewer may act on: one they see, and for a repository's task, one whose whole repository they may act on.
-    const acting_on = (request: FastifyRequest, reply: FastifyReply, task_id: string): TaskSpec | null => {
+    // The task asked for, or a 404 when there is none.
+    const acting_on = (reply: FastifyReply, task_id: string): TaskSpec | null => {
       const task = scheduler.spec(task_id);
-      if (task === null || !task_seen(scope(request), task)) {
-        void reply.code(404).send({ error: `No task '${task_id}'.` });
-        return null;
-      }
-      const watched = task.owner_kind === "repository" ? poller.repositories.get(task.targets[0] ?? "") : undefined;
-      if (watched !== undefined && !whole_repository(request, watched)) {
-        void refuse_whole_repository(reply, watched, `The ${task.kind} task`);
-        return null;
-      }
+      if (task === null) void reply.code(404).send({ error: `No task '${task_id}'.` });
       return task;
     };
 
-    app.get("/api/tasks", async (request) => visible_tasks(request));
+    app.get("/api/tasks", async () => scheduler.tasks());
 
     app.post<{ Params: { id: string } }>("/api/tasks/:id/run", async (request, reply) => {
-      const task = acting_on(request, reply, request.params.id);
+      const task = acting_on(reply, request.params.id);
       if (task === null) return reply;
-      const shown = scope(request);
-      const targets = task.owner_kind === "job" ? task.targets.filter((target_id) => sees(shown, { kind: "target", target_id })) : task.targets;
-      for (const target_id of targets) note_actor(request, target_id, `ran the task ${task.id} now`);
-      return reply.code(202).send({ id: task.id, targets: await scheduler.run_now(task.id, targets) });
+      for (const target_id of task.targets) note_actor(request, target_id, `ran the task ${task.id} now`);
+      return reply.code(202).send({ id: task.id, targets: await scheduler.run_now(task.id, task.targets) });
     });
 
     for (const [action, enabled] of [["enable", true], ["disable", false]] as const) {
       app.post<{ Params: { id: string } }>(`/api/tasks/:id/${action}`, async (request, reply) => {
-        const task = acting_on(request, reply, request.params.id);
+        const task = acting_on(reply, request.params.id);
         if (task === null) return reply;
-        scheduler.set_enabled(task.id, enabled, request.viewer!.name);
+        scheduler.set_enabled(task.id, enabled, actor(request));
         for (const target_id of task.targets) note_actor(request, target_id, `${action}d the task ${task.id}`);
         return scheduler.tasks().find((view) => view.id === task.id);
       });
@@ -581,13 +521,12 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
 
   // ── Hosts ────────────────────────────────────────────────────────────────
 
-  // Each configured host the viewer sees, with its agent's connection, its enrolment and its newest health reading.
-  app.get("/api/hosts", async (request) => {
-    const shown = scope(request);
+  // Each configured host, with its agent's connection, its enrolment and its newest health reading.
+  app.get("/api/hosts", async () => {
     const enrolments = new Map(agents.enrolments().map((enrolment) => [enrolment.host, enrolment]));
     const samples = new Map(store.latest_host_samples().map(({ host, ...sample }) => [host, sample]));
     const entities = poller.entities;
-    return configured_hosts(poller).filter((host) => sees(shown, { kind: "host", name: host.name })).map((host) => {
+    return configured_hosts(poller).map((host) => {
       const status = agents.status(host.name);
       const enrolment = enrolments.get(host.name);
       const remote = status !== null && !status.built_in;
@@ -596,9 +535,9 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
         kind: host.kind,
         address: host.address,
         own: host.own,
-        sources: (entities?.sources ?? []).filter((source) => source.host === host.name && sees(shown, { kind: "source", name: source.name })).map((source) => source.name),
+        sources: (entities?.sources ?? []).filter((source) => source.host === host.name).map((source) => source.name),
         repositories: (entities?.repositories ?? [])
-          .filter((repository) => repository.host === host.name && sees(shown, { kind: "repository", name: repository.name })).map((repository) => repository.name),
+          .filter((repository) => repository.host === host.name).map((repository) => repository.name),
         connected: status !== null,
         built_in: status?.built_in ?? false,
         agent_version: status?.agent_version ?? null,
@@ -635,23 +574,20 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   });
 
   app.get<{ Querystring: { since?: string } }>("/api/hosts/samples", async (request) => {
-    const shown = scope(request);
-    return store.host_samples(Number(request.query.since ?? 0)).filter((sample) => sees(shown, { kind: "host", name: sample.host }));
+    return store.host_samples(Number(request.query.since ?? 0));
   });
 
   app.get<{ Querystring: { since?: string } }>("/api/timers/runs", async (request) => {
-    const shown = scope(request);
-    return store.timer_runs(Number(request.query.since ?? 0)).filter((run) => sees(shown, { kind: "host", name: run.host }));
+    return store.timer_runs(Number(request.query.since ?? 0));
   });
 
   // ── Jobs and sources ─────────────────────────────────────────────────────
 
-  // Each job the viewer sees with its targets, their status rolled up, and its tasks.
-  const jobs_seen = (request: FastifyRequest) => {
-    const shown = scope(request);
-    const targets = watched_by(request);
-    const tasks = visible_tasks(request);
-    return configured_jobs(poller).filter((job) => sees(shown, { kind: "job", name: job.name })).map((job) => {
+  // Each job with its targets, their status rolled up, and its tasks.
+  const all_jobs = () => {
+    const targets = watched_all();
+    const tasks = scheduler.tasks();
+    return configured_jobs(poller).map((job) => {
       const own = targets.filter((watched) => target_key(watched.config).job === job.name).map(summary);
       return {
         name: job.name, source: job.source, expanded_from: job.expanded_from, sources: job.sources, repositories: job.repositories, settings: job.borg,
@@ -661,40 +597,38 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
     });
   };
 
-  app.get("/api/jobs", async (request) => jobs_seen(request));
+  app.get("/api/jobs", async () => all_jobs());
 
   app.get<{ Params: { name: string } }>("/api/jobs/:name", async (request, reply) => {
-    const job = jobs_seen(request).find((item) => item.name === request.params.name);
+    const job = all_jobs().find((item) => item.name === request.params.name);
     return job ?? reply.code(404).send({ error: `No job '${request.params.name}'.` });
   });
 
-  // Each source the viewer sees with its paths and excludes, and the jobs that back it up.
-  const sources_seen = (request: FastifyRequest) => {
-    const shown = scope(request);
-    const jobs = configured_jobs(poller).filter((job) => sees(shown, { kind: "job", name: job.name }));
-    return (poller.entities?.sources ?? []).filter((source) => sees(shown, { kind: "source", name: source.name })).map((source) => ({
+  // Each source with its paths and excludes, and the jobs that back it up.
+  const all_sources = () => {
+    const jobs = configured_jobs(poller);
+    return (poller.entities?.sources ?? []).map((source) => ({
       name: source.name, host: source.host, source: source.source, expanded_from: source.expanded_from,
       paths: as_list(source.borg.source_paths), exclude: as_list(source.borg.exclude), settings: source.borg,
       jobs: jobs.filter((job) => job.sources.includes(source.name)).map((job) => job.name),
     }));
   };
 
-  app.get("/api/sources", async (request) => sources_seen(request));
+  app.get("/api/sources", async () => all_sources());
 
   app.get<{ Params: { name: string } }>("/api/sources/:name", async (request, reply) => {
-    const source = sources_seen(request).find((item) => item.name === request.params.name);
+    const source = all_sources().find((item) => item.name === request.params.name);
     return source ?? reply.code(404).send({ error: `No source '${request.params.name}'.` });
   });
 
-  // The jobs writing to a target's repository, its other targets and its own tasks, as far as the viewer sees them.
-  const repository_extras = (request: FastifyRequest, watched: Watched) => {
-    const shown = scope(request);
+  // The jobs writing to a target's repository, its other targets and its own tasks.
+  const repository_extras = (watched: Watched) => {
     const { repository, job } = target_key(watched.config);
     return {
-      writers: writers(repository, world()).filter((job) => sees(shown, { kind: "job", name: job })),
-      repository_targets: watched_by(request).filter((other) => other !== watched && target_key(other.config).repository === repository).map(summary),
+      writers: writers(repository),
+      repository_targets: watched_all().filter((other) => other !== watched && target_key(other.config).repository === repository).map(summary),
       // The job's own checks (archives, extract) judge this repository too, so they show beside its compact and checks.
-      tasks: visible_tasks(request).filter((task) => (task.owner_kind === "repository" && task.owner === repository)
+      tasks: scheduler.tasks().filter((task) => (task.owner_kind === "repository" && task.owner === repository)
         || (task.owner_kind === "job" && task.owner === job && task.kind === "check")),
     };
   };
@@ -707,21 +641,19 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
     return null;
   };
 
-  // Each entry of the kind the viewer sees as written, with where it came from, the fields and tasks the kind takes,
+  // Each entry of the kind as written, with where it came from, the fields and tasks the kind takes,
   // and whether the page may change it; a flat repository entry is changed on its target's Config tab.
   app.get<{ Params: { kind: string } }>("/api/config/:kind", async (request, reply) => {
     const kind = entity_kind(request.params.kind, reply);
     if (kind === null) return reply;
-    const shown = scope(request);
     const flat = new Set((poller.entities?.repositories ?? []).filter((repository) => repository.expanded_from !== null).map((repository) => repository.name));
     return {
       kind,
       mode: sources_now()?.mode ?? "declarative",
-      editable: Boolean(sources_now()?.editable) && has_role(request.viewer!.role, "admin"),
+      editable: Boolean(sources_now()?.editable),
       fields: entity_field_list(kind),
       tasks: entity_tasks(kind),
       entries: (sources_now()?.entries(kind) ?? [])
-        .filter((entry) => sees(shown, { kind: seen_kind[kind], name: entry.name }))
         .map((entry) => ({ ...entry, flat: kind === "repositories" && flat.has(entry.name) })),
     };
   });
@@ -757,7 +689,7 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   app.get<{ Querystring: ListQuery }>("/api/events/history", async (request) => {
     const query = request.query;
     return store.events({
-      ...target_filter(query), visible: visible_rows(request), level: query.level,
+      ...target_filter(query), level: query.level,
       limit: Number(query.limit ?? 100), offset: Number(query.offset ?? 0),
     });
   });
@@ -768,34 +700,17 @@ export async function register_backups_routes(app: FastifyInstance, parts: () =>
   const changes = new EventStream({ hello_event: null, retry_ms: 5000 });
   // The services pass each change of the store on to this stream once they have started.
   changes.register(app, "/api/stream");
-  // A change of a target the viewer does not see is left out, unless it is a repository's own run they see.
-  const seen_by = (request: FastifyRequest, change: Change): boolean => {
-    const shown = scope(request);
-    return change.target_id === null || sees(shown, { kind: "target", target_id: change.target_id })
-      || (change.run_id !== undefined && run_seen(shown, store.run_row(change.run_id)) !== null);
-  };
-  const announce = (change: Change) => changes.send(JSON.stringify(change), { to: ({ request }) => seen_by(request, change) });
+  const announce = (change: Change) => changes.send(JSON.stringify(change));
   world_changes.push(announce);
 
   // ── Metrics ──────────────────────────────────────────────────────────────
 
-  app.get("/metrics", async (request, reply) => reply.type("text/plain; version=0.0.4").send(metrics_text(watched_by(request))));
+  app.get("/metrics", async (_request, reply) => reply.type("text/plain; version=0.0.4").send(metrics_text(watched_all())));
 
 }
 
 // What /api/stream sends each change to, once the routes are registered; the services hand every change of the store here.
 export const world_changes: ((change: Change) => void)[] = [];
-
-// A repository the viewer may not see answers as if it did not exist.
-function register_repository_guard(app: FastifyInstance, sees_target: (request: FastifyRequest, target_id: string) => boolean): void {
-  app.addHook("onRequest", async (request, reply) => {
-    if (request.viewer === null || request.viewer === undefined) return;
-    const repository = /^\/api\/repositories\/([^/]+)/.exec(path_of(request))?.[1];
-    if (repository !== undefined && !sees_target(request, decodeURIComponent(repository))) {
-      return reply.code(404).send({ error: `No repository '${decodeURIComponent(repository)}'.` });
-    }
-  });
-}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

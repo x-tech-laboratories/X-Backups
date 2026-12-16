@@ -1,6 +1,6 @@
-// X-Backups as the base app runs it: its name, port and files, its roles and the grants each user holds, and its REST
-// routes as one route table, which MCP and OpenAPI reach as calls. Its server is the only copy of its data, so nothing
-// syncs, and the desktop and phone apps are portals onto it.
+// X-Backups as the base app runs it: its name, ports and files, and its REST routes as one route table, which MCP and
+// OpenAPI reach as calls. Its server is the only copy of its data, so nothing syncs, and the desktop and phone apps are
+// portals onto it. An install has one owner, who may do everything; tokens for devices, agents and MCP stay.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
@@ -8,7 +8,6 @@ import { define_app } from "@x-tech-laboratories/x-app/app/define";
 
 import package_json from "../package.json" with { type: "json" };
 import { backups_api, instructions } from "./shared/backups_api.ts";
-import { check_grants } from "./shared/grants.ts";
 
 // ── App ──────────────────────────────────────────────────────────────────────
 
@@ -24,12 +23,10 @@ export const app = define_app({
   backup_prefix: "x-backups",
   // Its older backups were named so.
   backup_suffix: ".sqlite",
-  ports: { server: 7710, peer: 7711 },
+  // X-App's sync ports run from 10000 to 32767, so the peer port moved from 7711 to 27711.
+  ports: { server: 7710, peer: 27711 },
   server_example: "https://backups.example.org",
   features: [],
-  // A viewer sees the jobs it is granted, an operator also runs actions and reads archives, an admin changes the config.
-  roles: ["viewer", "operator", "admin"],
-  check_access: check_grants,
   sync: false,
   desktop: "portal",
   phone: "portal",

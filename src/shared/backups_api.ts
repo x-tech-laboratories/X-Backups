@@ -1,5 +1,5 @@
 // X-Backups' routes as the calls of its route table, which MCP offers at /api/mcp and OpenAPI documents, each run as the
-// caller with their own sign-in and grants, so it sees and may do exactly what the page lets them. Downloads, agent
+// caller with their own sign-in, so it sees and may do what the page lets them, a read-only token only reads. Downloads, agent
 // tokens and config editing are left to the page, and the backups to the base app, which offers its own.
 
 // ── Imports ──────────────────────────────────────────────────────────────────

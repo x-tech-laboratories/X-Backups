@@ -19,6 +19,6 @@ are.
 | [Agents](/user/agents/)                         | Enrolling a host, keys and tokens, sudo rules                   |
 | [Using the page](/user/using-the-page/)         | Each page, the actions, browsing and restoring archives         |
 | [Editing from the page](/user/editing-from-the-page/) | Config modes and adding entities from Settings             |
-| [Users and access](/user/users-and-access/)     | Roles, job grants, second factor, tokens, single sign-on         |
+| [Signing in and access](/user/users-and-access/) | The one owner, second factor, tokens, single sign-on             |
 | [Monitoring and integrations](/user/monitoring/) | `/api/health`, Prometheus, MCP and the database's own backups  |
 | [Borg 2](/user/borg2/)                          | Driving borg 2 repositories                                     |

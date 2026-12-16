@@ -36,7 +36,7 @@ token on the Account page and give it to the scraper as a bearer token.
 
 `/api/mcp` offers the API to AI clients as MCP tools over streamable HTTP: repositories, archives and their contents,
 runs, events, tasks, timers, hosts, jobs and sources, and the actions the page has. Each tool runs as the caller, so it
-sees only what their grants show and may do only what their role allows. Downloads, agent tokens and config editing
+may do what the page lets the owner, or with a read-only token only read. Downloads, agent tokens and config editing
 stay on the page. A client sends a token as a bearer header; a read-only token runs only the tools that read:
 
 ```sh
@@ -60,16 +60,16 @@ to scripts:
 | `POST /api/tasks/:id/run`, `/enable`, `/disable` | run a task now, or switch it on or off                  |
 | `GET /api/schedule?text=`                      | a schedule described in words with its next three times   |
 | `GET /api/hosts`                               | each host with its agent's state and newest health reading |
-| `POST`, `DELETE /api/hosts/:name/token`        | issue or revoke a host's agent token (admin)              |
+| `POST`, `DELETE /api/hosts/:name/token`        | issue or revoke a host's agent token                      |
 | `GET /api/events/history`                      | the event log                                             |
 | `GET /api/stream`                              | server-sent events for run state and output, polls and config changes |
 
 ## Backing up X-Backups itself
 
-X-Backups' own database holds the users, task overrides and agent tokens beside the poll and run history. It is
+X-Backups' own database holds the task overrides and agent tokens beside the poll and run history. It is
 backed up once a day into `<X_BACKUPS_STATE_DIR>/backups`, keeping the last 14 daily copies.
 
-An admin changes that schedule, backs up by hand, restores or deletes a backup in the Backups section of Settings. A
+The owner changes that schedule, backs up by hand, restores or deletes a backup in the Backups section of Settings. A
 restore first backs up the current data, then stops the server, which systemd starts again with the backup in place of
 the database.
 

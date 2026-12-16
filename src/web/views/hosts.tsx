@@ -1,5 +1,5 @@
 // Every host with its agent's state and health, and one host's page: its health, sources, repositories, the targets
-// running there, its runs and timers, and for an admin, enrolling and revoking its agent.
+// running there, its runs and timers, and enrolling and revoking its agent.
 
 import { describe_error } from "@x-tech-laboratories/x-app/web/errors";
 import { age, now_seconds, plural, size, stamp } from "@x-tech-laboratories/x-app/web/format";
@@ -14,7 +14,6 @@ import { current_route, link, replace_query } from "@x-tech-laboratories/x-app/w
 import { useState } from "react";
 import { api, query, send, type HostRow, type HostSample, type RepositorySummary, type Run, type SourceRow, type TimerRow } from "../api.ts";
 import { Sparkline } from "@x-tech-laboratories/x-app/web/react/charts";
-import { can } from "../session.ts";
 import { use_changes } from "../ui.tsx";
 import { RepositoriesTable, RunsTable, TimersTable, touches, type Refresh } from "./shared.tsx";
 
@@ -72,7 +71,7 @@ export function HostsView() {
 
   return (
     <div className="page">
-      <PageHeading title="Hosts" actions={can("admin") && <a className="button" href={link(["config", "new", "hosts"])}>Add host</a>} />
+      <PageHeading title="Hosts" actions={<a className="button" href={link(["config", "new", "hosts"])}>Add host</a>} />
       <Toolbar>
         <Select label="Agent" options={state_filters} value={state} on_change={(value) => { set_state(value); replace_query({ state: value }); }} />
       </Toolbar>
@@ -80,7 +79,7 @@ export function HostsView() {
         <Loaded resource={answer} lines={5}>
           {([hosts, samples]) => {
             if (hosts.length === 0) {
-              return <Empty title="No hosts yet." hint={can("admin") ? <a href={link(["config", "new", "hosts"])}>Add a host under Configuration</a> : "Hosts are declared in the Nix configuration under services.x-backups.hosts."} />;
+              return <Empty title="No hosts yet." hint={<a href={link(["config", "new", "hosts"])}>Add a host under Configuration</a>} />;
             }
             const shown = hosts.filter((host) => state === "" || (state === "away" ? agent_away(host) : state === "connected" ? host.connected : host.kind === "storage-only"));
             if (shown.length === 0) return <Empty title="No host matches this filter." />;
@@ -266,7 +265,7 @@ function HostHeader({ host, refresh }: { host: HostRow; refresh: Refresh }) {
   ];
   return (
     <PageHeading title={host.name} subtitle={<span className="chips"><AgentBadge host={host} />{host.own && <Chip>this server</Chip>}</span>}
-      actions={can("admin") && host.kind === "managed" && !host.own && <>
+      actions={host.kind === "managed" && !host.own && <>
         {host.agent_key === null && <button className={host.enrolled ? undefined : "accent solid"} onClick={() => enrol(host, refresh)}>{host.enrolled ? "Issue a new token" : "Enrol agent"}</button>}
         {host.enrolled && <button className="danger" onClick={() => revoke(host, refresh)}>Revoke token</button>}
         <a className="button" href={link(["config", "hosts", host.name])}>Config</a>
@@ -281,7 +280,6 @@ function HostHeader({ host, refresh }: { host: HostRow; refresh: Refresh }) {
       {state === "never_enrolled" && (
         <div className="banner" role="note">
           <strong>Enrol this host's agent.</strong> Until it connects, backups and tasks on this host wait.
-          {can("admin") ? "" : " An admin issues its token."}
         </div>
       )}
     </PageHeading>
@@ -308,7 +306,7 @@ function SourcesList({ sources }: { sources: SourceRow[] }) {
   );
 }
 
-// The repositories whose disk is on this host, each linking to its first target the viewer sees.
+// The repositories whose disk is on this host, each linking to its first target.
 function StoredList({ host, targets }: { host: HostRow; targets: RepositorySummary[] }) {
   if (host.repositories.length === 0) return <Empty title="No repositories stored here." />;
   return (
