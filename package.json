@@ -65,5 +65,15 @@
     "vite": "^8.4.0",
     "vitest": "^5.0.5"
   },
-  "main": "out/main/index.js"
+  "main": "out/main/index.js",
+  "overrides": {
+    "@electron/asar": "^4.3.4",
+    "tar": "^8.1.9",
+    "semver@7": "^7.8.6",
+    "minimatch@9": "^11.0.13",
+    "minimatch@10": "^11.0.13",
+    "temp": {
+      "rimraf": "^6.1.4"
+    }
+  }
 }
