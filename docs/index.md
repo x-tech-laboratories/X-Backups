@@ -43,6 +43,5 @@ how healthy every backup is.
 | :------------------------------------ | :------------------------------------------------------------- |
 | [User guide](/user/)                   | Installing X-Backups, describing your backups and using the page |
 | [Architecture](/architecture/)     | How X-Backups is built today                                   |
-| [Roadmap](/roadmap/)               | What is planned and not built yet                              |
-| [Changelog](/changelog/)           | Every change, commit by commit                                 |
+| [Roadmap](/roadmap/)               | Where X-Backups is going; work to do is in GitHub issues        |
 | [App reviews](/app-reviews/)           | The other borg tools X-Backups was compared with               |

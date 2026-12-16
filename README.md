@@ -19,7 +19,9 @@ page; Remove or Sign out gives it back. A self-signed certificate is offered for
 [Getting started](docs/user/getting-started.md#desktop-and-android-apps).
 
 **Documentation: <https://x-tech-laboratories.github.io/X-Backups/>**, built from `docs/` with the [X-App site framework](https://github.com/x-tech-laboratories/X-App#a-static-site), with the [user guide](docs/user/index.md),
-[architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and [changelog](docs/changelog.md).
+[architecture](docs/architecture.md) and [roadmap](docs/roadmap.md). Work to do is tracked in
+[issues](https://github.com/x-tech-laboratories/X-Backups/issues), and each release's notes are on the
+[releases page](https://github.com/x-tech-laboratories/X-Backups/releases).
 
 ## Layout
 
