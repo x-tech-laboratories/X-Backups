@@ -218,7 +218,7 @@ describe("job access", () => {
     const vault = (await call("GET", "/api/repositories/nightly:orbit:vault", vic)).json();
     expect(vault.writers).toEqual(["nightly"]);
     expect(vault.repository_targets).toEqual([]);
-    expect(vault.tasks.map((task: { id: string }) => task.id)).toEqual(["repository:vault:compact", "repository:vault:check:repository"]);
+    expect(vault.tasks.map((task: { id: string }) => task.id)).toEqual(["job:nightly:check:archives", "repository:vault:compact", "repository:vault:check:repository"]);
     expect((await call("GET", "/api/repositories/nightly:orbit:vault", admin)).json().writers).toEqual(["nightly", "mail"]);
   });
 

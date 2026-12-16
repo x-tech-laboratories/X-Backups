@@ -52,6 +52,9 @@ A check takes `kind`:
 | repository | `all`        | the whole check, the default where no job writes                  |
 | repository | `data`       | `--verify-data`, the default with `check_verify_data`             |
 
+A repository's page lists its own tasks together with the checks of the job that writes to it, so an `archives` or
+`extract` check that fails shows there with its last run and **Run now**.
+
 `check` may also be a list, one object per kind, each with its own schedule, such as a weekly `all` and a monthly
 `data`:
 

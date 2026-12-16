@@ -10,6 +10,10 @@ version.
 
 ## Unreleased
 
+### 2026-12-15
+
+- fix(checks): name each failed or overdue check in a repository's reasons, and list its job's checks with its tasks
+
 ### 2026-12-09
 
 - build(deps): take X-App 0.141.0, its agent 0.136.0 and Halon 0.36.0 for DayGrid, and raise the coverage floor

@@ -172,8 +172,8 @@ function OverviewTab({ id, base, repository, target, refreshes, refresh }: TabPr
     <DownloadsPanel repository={repository} refresh={refresh} />
     <Section title="Summary"><RepositoryFacts repository={repository} /></Section>
     <Section title={`The repository ${repository.repository}`}><RepositoryShared repository={repository} /></Section>
-    <Section title="Repository tasks" tools={<span className="muted small">compact and check run once for the whole repository</span>}>
-      <TasksTable tasks={repository.tasks} refresh={refresh} empty_hint="Compact and check show here once the repository has them." />
+    <Section title="Repository tasks" tools={<span className="muted small">compact and check run once for the whole repository; archive and extract checks run with the job</span>}>
+      <TasksTable tasks={repository.tasks} refresh={refresh} with_owner empty_hint="Compact and check show here once the repository has them." />
     </Section>
     <Section title="History" tools={<span className="muted small">last 90 days</span>}>
       <div className="charts">

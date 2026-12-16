@@ -232,7 +232,8 @@ grants means everything.
 ## Health, metrics and MCP
 
 - `health.ts` turns each repository's state into ok, warning or critical with its reasons, from `max_age`,
-  `warn_age` and the check and canary ages. `/api/health` reports the worst and answers 503 when critical.
+  `warn_age` and the check and canary ages, naming each failed or overdue check from the problems the last poll
+  recorded. `/api/health` reports the worst and answers 503 when critical.
 - `metrics.ts` writes the repositories' state in Prometheus' text format at `/metrics`.
 - The route table (`src/shared/backups_api.ts`) offers the API as MCP tools at `/api/mcp` and documents it in
   `/api/openapi.json`. Each tool runs its route inside the server as the caller, so it sees and may do exactly what

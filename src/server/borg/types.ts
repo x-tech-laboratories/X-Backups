@@ -107,6 +107,8 @@ export interface ChecksRecord {
   // Each tracked check by its unit or kind name.
   checks: Record<string, CheckState>;
   passed: boolean;
+  // What failed or is overdue, one line per check, such as "extract check last run failed: ...".
+  problems?: string[];
   // The oldest success among the checks held to an age, or 0 when none has one.
   oldest_ok_epoch: number;
 }

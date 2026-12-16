@@ -47,7 +47,9 @@ export function repository_reasons(watched: Watched, now = now_seconds()): Reaso
     reasons.push({ level: "warning", text: `last backup ${format_age(now - Math.trunc(state.last_backup_epoch))}, warning at ${format_duration(repository.warn_age)}` });
   }
   if (state.checks?.passed === false) {
-    reasons.push({ level: "critical", text: "a check failed or is overdue" });
+    const problems = state.checks.problems ?? [];
+    if (problems.length === 0) reasons.push({ level: "critical", text: "a check failed or is overdue" });
+    for (const problem of problems) reasons.push({ level: "critical", text: problem });
   } else if (state.checks?.oldest_ok_epoch && aged(now - state.checks.oldest_ok_epoch, repository.check_warn_age)) {
     reasons.push({ level: "warning", text: `oldest check passed ${format_age(now - Math.trunc(state.checks.oldest_ok_epoch))}, warning at ${format_duration(repository.check_warn_age)}` });
   }
