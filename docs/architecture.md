@@ -164,7 +164,8 @@ commands through.
 - **Preflight** checks such as `skip_while_active`, a job lock and `systemd-inhibit` while a backup runs are wrapped
   around each run in `shell.ts`.
 - **Downloads** stream a file through `extract --stdout`, or folders and picks as a gzipped `export-tar`.
-  A download holds borg's lock, so it is refused while a run is going.
+  A download holds borg's lock, so it is refused while a run is going,
+  and it is stopped when its host's next backup timer is due, so that timer's backup does not fail waiting on the lock.
 
 `parsing.ts` holds the pure readers for borg's JSON and text output, `checks.ts` reads check freshness and the
 canary verdict, and `types.ts` the shapes all of them share, from `Command` to `RepositoryState`.
