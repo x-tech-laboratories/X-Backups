@@ -55,6 +55,8 @@ export async function build_app(options: TestAppOptions): Promise<FastifyInstanc
     sources: options.sources ?? null,
     server_name: "server",
   };
+  // X-App's own tables, such as the grants a token is checked against, as the server opens them.
+  backups_app.open_store(options.store.sql);
   const changes = new EventStream();
   const server = await build_server(backups_app, {
     database: () => options.store.sql,
