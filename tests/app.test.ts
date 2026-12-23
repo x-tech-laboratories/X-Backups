@@ -12,7 +12,7 @@ import { hash_password } from "../src/server/auth.ts";
 import { WAITING_FOR_AGENT } from "../src/server/borg/repository.ts";
 import { cmd_result } from "../src/server/borg/types.ts";
 import { parse_config, type Config } from "../src/server/config.ts";
-import { Poller } from "../src/server/poller.ts";
+import { Poller, host_name } from "../src/server/poller.ts";
 import { ConfigSources } from "../src/server/sources.ts";
 import { Store } from "../src/server/store.ts";
 import { FakeAgent, SAMPLE } from "./agents/fake_agent.ts";
@@ -298,6 +298,28 @@ describe("downloads", () => {
     expect((await get("/api/repositories/orbit")).json().downloads).toEqual([]);
     expect((await post(`/api/repositories/orbit/downloads/${running.id}/stop`)).statusCode).toBe(404);
   });
+
+  it("stops a download when its host's backup timer comes due, so that backup does not wait out its lock", async () => {
+    await poller.poll("orbit");
+    const host = host_name(poller.repositories.get("orbit")!);
+    store.replace_timers(host, [{ unit: "borg.timer", service: "borg.service", next_epoch: Date.now() / 1000 - 4, last_epoch: null, result: null, exit_status: null, upcoming: [] }]);
+    stream_answer = { chunks: ["partial"], exit_code: 0, stderr: "", hold: true };
+    // A timer already past is a stale read and leaves the download alone.
+    const first = app.inject({ method: "GET", url: "/api/repositories/orbit/download?archive=a1&kind=tar&path=etc", headers: { cookie } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await get("/api/repositories/orbit")).json().downloads).toHaveLength(1);
+    const [running] = (await get("/api/repositories/orbit")).json().downloads;
+    await post(`/api/repositories/orbit/downloads/${running.id}/stop`);
+    await expect(first).rejects.toThrow();
+
+    store.replace_timers(host, [{ unit: "borg.timer", service: "borg.service", next_epoch: Date.now() / 1000 - 4.9, last_epoch: null, result: null, exit_status: null, upcoming: [Date.now() / 1000 + 0.3] }]);
+    const second = app.inject({ method: "GET", url: "/api/repositories/orbit/download?archive=a1&kind=tar&path=etc", headers: { cookie } });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await get("/api/repositories/orbit")).json().downloads).toHaveLength(1);
+    // The timer comes due and, after its grace, the download is stopped without anyone pressing Stop.
+    await expect(second).rejects.toThrow();
+    expect((await get("/api/repositories/orbit")).json().downloads).toEqual([]);
+  }, 15000);
 
   it("answers borg's error when it fails before sending anything", async () => {
     await poller.poll("orbit");

@@ -45,6 +45,9 @@ export interface TaskRun {
 
 const run_poll_interval_in_seconds = 10;
 
+// A download is stopped this long after its host's next backup timer is due, so the backup's lock wait does not run out on it.
+const download_stop_grace_in_seconds = 5;
+
 // A host's timers are read again at most this often, however many of its repositories poll.
 const timer_read_interval_in_seconds = 300;
 
@@ -249,11 +252,23 @@ export class Poller {
     const record = { id: this.next_download_id++, target_id: id, ...details, started_epoch: Math.floor(Date.now() / 1000) };
     this.running_downloads.set(record.id, { record, stop: stream.stop });
     this.store.changed({ kind: "repository", target_id: id });
+    // A backup the host's own timer starts waits on the download's lock only so long, so the download gives way when the timer is due.
+    const due = this.next_timer_epoch(host_name(this.watched(id)));
+    const give_way = due === null ? null : setTimeout(stream.stop, Math.min(Math.max(due - Date.now() / 1000 + download_stop_grace_in_seconds, 0) * 1000, 2 ** 31 - 1));
     void stream.done.then(() => {
+      clearTimeout(give_way ?? undefined);
       this.running_downloads.delete(record.id);
       this.store.changed({ kind: "repository", target_id: id });
     });
     return stream;
+  }
+
+  // When the host's next backup timer is due, or null when none is known or the read is out of date.
+  private next_timer_epoch(host: string): number | null {
+    const now = Date.now() / 1000;
+    const epochs = this.store.timers().filter((timer) => timer.host === host).flatMap((timer) => [timer.next_epoch, ...timer.upcoming.slice(0, 1)]);
+    const coming = epochs.filter((epoch): epoch is number => epoch !== null && epoch > now);
+    return coming.length === 0 ? null : Math.min(...coming);
   }
 
   downloads(id: string): DownloadRecord[] {
