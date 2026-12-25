@@ -41,7 +41,7 @@
     "@x-tech-laboratories/x-app": "^0.225.5",
     "@x-tech-laboratories/x-app-agent": "^0.152.4",
     "fastify": "^5.12.10",
-    "nodemailer": "^10.6.2",
+    "nodemailer": "^11.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
