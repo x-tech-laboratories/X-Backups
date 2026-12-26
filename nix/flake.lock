@@ -81,11 +81,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797664965,
-        "narHash": "sha256-+3XAfrhX6kKnLt0lEMMl4mcE8mCVq20cYsMQXtAc5Bk=",
+        "lastModified": 1798308680,
+        "narHash": "sha256-UiZDqMdVLU5SSXTJcT01T6ULFzBooBgJLmG+qUwGhB4=",
         "owner": "WPE-Node",
         "repo": "wpe-node",
-        "rev": "e3f6fee97ff38510c2a87f0530bfad71d5530576",
+        "rev": "3bbf0c5acac5d15fc7dc3120103aa8c6103b888d",
         "type": "github"
       },
       "original": {
@@ -96,11 +96,11 @@
     },
     "x-app": {
       "locked": {
-        "lastModified": 1798303525,
-        "narHash": "sha256-izo3DHnc5r5ujkWEBHkZabfix06+EWju+nB9LGaj1ew=",
+        "lastModified": 1798308763,
+        "narHash": "sha256-M76hrDUoLwPbnuonLb0e9PlfEUDiYjM2aEm6KyqplyE=",
         "owner": "x-tech-laboratories",
         "repo": "X-App",
-        "rev": "b1259998bafc42446af94d929beda3ba40fd832d",
+        "rev": "d620084110e24979e82a25e6dc07f440cd7757ac",
         "type": "github"
       },
       "original": {
