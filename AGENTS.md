@@ -23,6 +23,6 @@ the just-the-docs theme straight from `main`; every page needs its front matter.
 
 - Work to do is a GitHub issue. `docs/roadmap.md` keeps only long-term themes linking issues; release notes come from
   the Conventional Commit titles, so there is no changelog to edit.
-- `docs/architecture.md` describes what exists now. When an issue's work ships, the same pull request describes it
+- `docs/architecture.md` describes what exists now. When an issue's work ships, the same commit describes it
   there and closes the issue.
 - A change people notice when running or using X-Backups updates the matching page under `docs/user/`.
